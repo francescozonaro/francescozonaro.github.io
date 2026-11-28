@@ -1,40 +1,80 @@
-import { useEffect, useMemo, useState } from "react";
-import { HiXMark, HiPlus, HiCheck } from "react-icons/hi2";
+import { Fragment, useEffect, useMemo, useState } from "react";
+import { HiXMark } from "react-icons/hi2";
 import PageHeader from "../components/PageHeader";
 import { SearchInput } from "../components/SearchInput";
 import { DateNavigator } from "../components/DateNavigator";
 import { CollapsibleCard } from "../components/CollapsibleCard";
-import { LinkRow } from "../components/LinkRow";
 import { usePageIcon } from "../hooks/usePageIcon";
 import { getAppIcon } from "../config/appIcons";
-import { useMatchesForDate } from "../fotmob-companion/hooks/useMatchesForDate";
 import { getLocalDateString } from "../fotmob-companion/utils/date";
+import { usePinnacleMatches } from "./hooks/usePinnacleMatches";
 
-const STORAGE_KEY = "betting-notebook-picks";
+const STORAGE_KEY = "betting-notebook-slip";
 
-// FotMob league ids (see fotmob-companion/utils/favorites.js) for the
-// top-5 European leagues plus Serie B, Serie C, the Championship, the
-// UEFA Nations League and the Champions/Europa/Conference League.
-// The order here is the order the league cards are displayed in.
-const LEAGUE_ORDER = [
-  42, // Champions League
-  55, // Serie A (Italy)
-  86, // Serie B (Italy)
-  147, // Serie C (Italy) - shared id across all groups
-  47, // Premier League (England)
-  73, // Europa League
-  10216, // Conference League
-  87, // LaLiga (Spain)
-  54, // Bundesliga (Germany)
-  53, // Ligue 1 (France)
-  48, // Championship (England)
-  9806, // UEFA Nations League A
-  9807, // UEFA Nations League B
-  9808, // UEFA Nations League C
-  9809, // UEFA Nations League D
+// One entry per odds column: `key` indexes match.odds, `short` is the column
+// header, `text` is how the selection reads in the slip.
+const COLUMNS = [
+  { market: "1X2", key: "1", short: "1", text: "1" },
+  { market: "1X2", key: "X", short: "X", text: "X" },
+  { market: "1X2", key: "2", short: "2", text: "2" },
+  { market: "DNB", key: "DNB1", short: "DNB 1", text: "1" },
+  { market: "DNB", key: "DNB2", short: "DNB 2", text: "2" },
+  { market: "GG/NG", key: "GG", short: "GG", text: "GG" },
+  { market: "GG/NG", key: "NG", short: "NG", text: "NG" },
+  { market: "O/U 2.5", key: "O2.5", short: "O 2.5", text: "Over" },
+  { market: "O/U 2.5", key: "U2.5", short: "U 2.5", text: "Under" },
 ];
-const BET_OPTIONS = ["1X2", "DC", "GG/NG", "O/U", "DNB"];
-const ALLOWED_LEAGUE_IDS = new Set(LEAGUE_ORDER);
+
+// Odds grouped by market, for the stacked (mobile) layout.
+const MARKETS = COLUMNS.reduce((markets, col) => {
+  const last = markets[markets.length - 1];
+  if (last?.market === col.market) last.cols.push(col);
+  else markets.push({ market: col.market, cols: [col] });
+  return markets;
+}, []);
+
+// From xl up the odds sit in one table row. Tailwind needs the full class
+// string: one 3.2rem track per COLUMNS entry (grouped by market) with a 1rem
+// spacer track between markets. Below xl each match stacks its markets.
+const ROW_GRID =
+  "xl:grid xl:grid-cols-[minmax(9rem,1fr)_repeat(3,3.2rem)_1rem_repeat(2,3.2rem)_1rem_repeat(2,3.2rem)_1rem_repeat(2,3.2rem)] xl:items-center";
+
+function OddButton({ odd, selected, onClick, label }) {
+  const missing = odd === undefined;
+  return (
+    <button
+      onClick={onClick}
+      disabled={missing}
+      aria-pressed={selected}
+      className={`w-full rounded-md text-[11px] font-mono ${
+        label ? "h-9 flex items-center justify-between px-2" : "h-7"
+      } ${
+        missing
+          ? "text-primary/20 cursor-default"
+          : `cursor-pointer ${selected ? "accentButton" : "defaultButton"}`
+      }`}
+    >
+      {label && <span className="text-primary/50">{label}</span>}
+      {missing ? "–" : odd.toFixed(2)}
+    </button>
+  );
+}
+
+// Renders one cell per column, with a vertical divider (filling the spacer
+// track, bridging the row padding) before each market except the first.
+function columnCells(renderCell) {
+  return COLUMNS.map((col, i) => (
+    <Fragment key={col.key}>
+      {i > 0 && col.market !== COLUMNS[i - 1].market && (
+        <span
+          aria-hidden
+          className="mx-auto w-px self-stretch -my-2 bg-primary/15"
+        />
+      )}
+      {renderCell(col)}
+    </Fragment>
+  ));
+}
 
 function loadPicks() {
   try {
@@ -47,6 +87,13 @@ function loadPicks() {
   }
 }
 
+function formatTime(startTime) {
+  return new Date(startTime).toLocaleTimeString([], {
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
 export default function BettingNotebook() {
   usePageIcon(getAppIcon("betting-notebook"));
 
@@ -57,11 +104,7 @@ export default function BettingNotebook() {
   const [collapsedGroups, setCollapsedGroups] = useState({});
   const [slipCollapsed, setSlipCollapsed] = useState(false);
 
-  const { matches: allMatches, failed } = useMatchesForDate(selectedDate);
-  const matches = useMemo(
-    () => allMatches.filter((m) => ALLOWED_LEAGUE_IDS.has(m.leagueId)),
-    [allMatches],
-  );
+  const { leagues, loading, failed } = usePinnacleMatches();
 
   useEffect(() => {
     try {
@@ -71,20 +114,27 @@ export default function BettingNotebook() {
     }
   }, [picks]);
 
-  function addPick(match) {
+  // One selection per match: a different odd replaces it, the same odd removes it.
+  function togglePick(match, leagueName, col) {
     setPicks((prev) => {
-      if (prev[match.id]) return prev;
+      if (prev[match.id]?.key === col.key) {
+        const next = { ...prev };
+        delete next[match.id];
+        return next;
+      }
       return {
         ...prev,
         [match.id]: {
           matchId: match.id,
-          homeName: match.home.name,
-          awayName: match.away.name,
-          leagueName: match.leagueName,
-          utcTime: match.utcTime,
-          options: [],
-          note: "",
-          addedAt: Date.now(),
+          homeName: match.home,
+          awayName: match.away,
+          leagueName,
+          startTime: match.startTime,
+          market: col.market,
+          key: col.key,
+          text: col.text,
+          odd: match.odds[col.key],
+          addedAt: prev[match.id]?.addedAt ?? Date.now(),
         },
       };
     });
@@ -98,80 +148,47 @@ export default function BettingNotebook() {
     });
   }
 
-  function updateNote(matchId, note) {
-    setPicks((prev) => ({
-      ...prev,
-      [matchId]: { ...prev[matchId], note },
-    }));
-  }
-
-  function toggleOption(matchId, option) {
-    setPicks((prev) => {
-      const current = prev[matchId].options ?? [];
-      const options = current.includes(option)
-        ? current.filter((o) => o !== option)
-        : BET_OPTIONS.filter((o) => o === option || current.includes(o));
-      return { ...prev, [matchId]: { ...prev[matchId], options } };
-    });
-  }
-
-  function clearPicks() {
-    setPicks({});
-  }
-
   const pickList = useMemo(
     () =>
       Object.values(picks).sort((a, b) => (a.addedAt ?? 0) - (b.addedAt ?? 0)),
     [picks],
   );
+  const totalOdds = pickList.reduce((acc, p) => acc * p.odd, 1);
 
   async function copySlip() {
-    const text = pickList
-      .map((p) => {
-        const detail = [...(p.options ?? []), p.note].filter(Boolean).join(" ");
-        return (
-          `${p.homeName} vs ${p.awayName}` + (detail ? ` — ${detail}` : "")
-        );
-      })
-      .join("\n");
+    const lines = pickList.map(
+      (p) =>
+        `${p.homeName} vs ${p.awayName} — ${p.market} ${p.text} @ ${p.odd.toFixed(2)}`,
+    );
+    lines.push(`Total odds: ${totalOdds.toFixed(2)}`);
     try {
-      await navigator.clipboard.writeText(text);
+      await navigator.clipboard.writeText(lines.join("\n"));
     } catch {
       // clipboard unavailable, slip text is still visible for manual copy
     }
   }
 
-  let filteredMatches = matches;
-  if (searchQuery.trim() !== "") {
-    const q = searchQuery.trim().toLowerCase();
-    filteredMatches = filteredMatches.filter(
-      (m) =>
-        m.home.name.toLowerCase().includes(q) ||
-        m.away.name.toLowerCase().includes(q) ||
-        m.leagueName.toLowerCase().includes(q),
-    );
-  }
-
-  const groups = {};
-  filteredMatches.forEach((m) => {
-    if (!groups[m.leagueName]) {
-      groups[m.leagueName] = {
-        name: m.leagueName,
-        leagueId: m.leagueId,
-        matches: [],
-      };
-    }
-    groups[m.leagueName].matches.push(m);
-  });
-  const groupedLeagues = Object.values(groups).sort(
-    (a, b) =>
-      LEAGUE_ORDER.indexOf(a.leagueId) - LEAGUE_ORDER.indexOf(b.leagueId) ||
-      a.name.localeCompare(b.name),
-  );
+  const q = searchQuery.trim().toLowerCase();
+  const groupedLeagues = leagues
+    .map((league) => ({
+      ...league,
+      matches: league.matches.filter(
+        (m) =>
+          getLocalDateString(new Date(m.startTime)) === selectedDate &&
+          (q === "" ||
+            m.home.toLowerCase().includes(q) ||
+            m.away.toLowerCase().includes(q) ||
+            league.name.toLowerCase().includes(q)),
+      ),
+    }))
+    .filter((league) => league.matches.length > 0);
 
   function toggleCollapseGroup(name) {
     setCollapsedGroups((prev) => ({ ...prev, [name]: !prev[name] }));
   }
+
+  const clearButtonClass =
+    "text-[10px] font-semibold px-2 py-1 rounded text-primary/70 hover:text-primary hover:bg-background-darker border border-background-dark/60 bg-background-dark/50 cursor-pointer";
 
   return (
     <div className="w-[80%] mx-auto font-sans pt-4 pb-6 h-screen flex flex-col overflow-hidden">
@@ -188,88 +205,103 @@ export default function BettingNotebook() {
         <DateNavigator date={selectedDate} onChange={setSelectedDate} />
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-[24rem_1fr] gap-4 mt-4 flex-1 min-h-0">
+      <div className="grid grid-cols-1 lg:grid-cols-[1fr_18rem] gap-4 mt-4 flex-1 min-h-0">
         <div className="min-h-0 overflow-y-auto no-scrollbar pr-1">
           {groupedLeagues.length === 0 && (
             <CollapsibleCard
-              title="No matches found"
+              title={loading ? "Loading odds..." : "No matches found"}
               isCollapsed={false}
               onToggleCollapse={() => {}}
             >
               <div className="p-8 text-center">
                 <p className="text-[11px] text-primary/50 font-medium">
                   {failed
-                    ? "Could not load matches. Check your connection or try again later."
-                    : "No matches for this date."}
+                    ? "Could not load odds. Check your connection or try again later."
+                    : loading
+                      ? "Fetching the latest Pinnacle odds."
+                      : "No matches for this date."}
                 </p>
               </div>
             </CollapsibleCard>
           )}
 
           <div className="flex flex-col gap-4">
-            {groupedLeagues.map((group) => {
-              const isCollapsed = !!collapsedGroups[group.name];
+            {groupedLeagues.map((league) => (
+              <CollapsibleCard
+                key={league.name}
+                title={league.name}
+                badge={
+                  <span className="text-xs text-primary/50 font-mono">
+                    ({league.matches.length})
+                  </span>
+                }
+                isCollapsed={!!collapsedGroups[league.name]}
+                onToggleCollapse={() => toggleCollapseGroup(league.name)}
+              >
+                <div className="overflow-x-auto no-scrollbar">
+                  <div className="xl:min-w-max">
+                    <div className={`hidden ${ROW_GRID} px-3 py-2 text-[10px] font-mono text-primary/50`}>
+                      <span />
+                      {columnCells((col) => (
+                        <span className="text-center">{col.short}</span>
+                      ))}
+                    </div>
 
-              return (
-                <CollapsibleCard
-                  key={group.name}
-                  title={group.name}
-                  badge={
-                    <span className="text-xs text-primary/50 font-mono">
-                      ({group.matches.length})
-                    </span>
-                  }
-                  isCollapsed={isCollapsed}
-                  onToggleCollapse={() => toggleCollapseGroup(group.name)}
-                >
-                  <div className="divide-y divide-background-light/30">
-                    {group.matches.map((match) => {
-                      const added = !!picks[match.id];
-                      return (
-                        <LinkRow
+                    <div className="divide-y divide-background-light/30 border-t border-background-light/30">
+                      {league.matches.map((match) => (
+                        <div
                           key={match.id}
-                          className="hover:bg-background-darker transition-colors !gap-2"
-                          actions={
-                            <button
-                              onClick={() => addPick(match)}
-                              disabled={added}
-                              className={`iconButton font-semibold ${
-                                added
-                                  ? "accentButton cursor-default"
-                                  : "cardComponent cursor-pointer"
-                              }`}
-                              title={
-                                added
-                                  ? "Already in bet slip"
-                                  : "Add to bet slip"
-                              }
-                            >
-                              {added ? (
-                                <HiCheck className="h-3.5 w-3.5" />
-                              ) : (
-                                <HiPlus className="h-3.5 w-3.5" />
-                              )}
-                            </button>
-                          }
+                          className={`flex flex-col gap-3 xl:gap-0 ${ROW_GRID} px-3 py-2 hover:bg-background-darker transition-colors`}
                         >
-                          <a
-                            href={`https://www.fotmob.com/match/${match.id}`}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="text-xs font-semibold truncate block text-current hover:underline"
-                          >
-                            {match.home.name} vs {match.away.name}
-                          </a>
-                          <p className="text-[10px] font-mono text-primary/50">
-                            {match.utcTime}
-                          </p>
-                        </LinkRow>
-                      );
-                    })}
+                          <div className="min-w-0 flex items-baseline justify-between gap-2 xl:block xl:pr-2">
+                            <p className="text-xs font-semibold xl:truncate">
+                              {match.home} vs {match.away}
+                            </p>
+                            <p className="text-[10px] font-mono text-primary/50 flex-shrink-0">
+                              {formatTime(match.startTime)}
+                            </p>
+                          </div>
+
+                          <div className="flex flex-col gap-1.5 xl:hidden">
+                            {MARKETS.map((group) => (
+                              <div key={group.market} className="flex items-center gap-2">
+                                <span className="w-14 flex-shrink-0 text-[10px] font-mono text-primary/50">
+                                  {group.market}
+                                </span>
+                                <div className="flex flex-1 gap-1">
+                                  {group.cols.map((col) => (
+                                    <div key={col.key} className="flex-1 min-w-0">
+                                      <OddButton
+                                        label={col.text}
+                                        odd={match.odds[col.key]}
+                                        selected={picks[match.id]?.key === col.key}
+                                        onClick={() => togglePick(match, league.name, col)}
+                                      />
+                                    </div>
+                                  ))}
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+
+                          <div className="hidden xl:contents">
+                            {columnCells((col) => (
+                              <div className="px-0.5">
+                                <OddButton
+                                  odd={match.odds[col.key]}
+                                  selected={picks[match.id]?.key === col.key}
+                                  onClick={() => togglePick(match, league.name, col)}
+                                />
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
                   </div>
-                </CollapsibleCard>
-              );
-            })}
+                </div>
+              </CollapsibleCard>
+            ))}
           </div>
         </div>
 
@@ -284,16 +316,10 @@ export default function BettingNotebook() {
             actions={
               pickList.length > 0 && (
                 <>
-                  <button
-                    onClick={copySlip}
-                    className="text-[10px] font-semibold px-2 py-1 rounded text-primary/70 hover:text-primary hover:bg-background-darker border border-background-dark/60 bg-background-dark/50 cursor-pointer"
-                  >
+                  <button onClick={copySlip} className={clearButtonClass}>
                     Copy
                   </button>
-                  <button
-                    onClick={clearPicks}
-                    className="text-[10px] font-semibold px-2 py-1 rounded text-primary/70 hover:text-primary hover:bg-background-darker border border-background-dark/60 bg-background-dark/50 cursor-pointer"
-                  >
+                  <button onClick={() => setPicks({})} className={clearButtonClass}>
                     Clear
                   </button>
                 </>
@@ -301,64 +327,51 @@ export default function BettingNotebook() {
             }
             isCollapsed={slipCollapsed}
             onToggleCollapse={() => setSlipCollapsed((c) => !c)}
+            customClasses="flex flex-col"
           >
-            <div className="flex-1 overflow-y-auto no-scrollbar">
+            <div className="flex h-full min-h-0 flex-col">
               {pickList.length === 0 ? (
-                <div className="p-8 text-center">
+                <div className="p-6 text-center">
                   <p className="text-[11px] text-primary/50 font-medium">
-                    No matches added yet. Use the + button on a match to add it
-                    here.
+                    Click an odd to add it to the slip.
                   </p>
                 </div>
               ) : (
-                <div className="divide-y divide-background-light/30">
-                  {pickList.map((p) => (
-                    <div key={p.matchId} className="p-3.5 flex flex-col gap-2">
-                      <div className="flex items-center justify-between gap-2">
-                        <div className="min-w-0 flex items-baseline gap-2">
-                          <p className="text-sm font-semibold truncate">
+                <>
+                  <div className="min-h-0 flex-1 overflow-y-auto divide-y divide-background-light/30">
+                    {pickList.map((p) => (
+                      <div key={p.matchId} className="p-3 flex flex-col gap-1">
+                        <div className="flex items-center justify-between gap-2">
+                          <p className="text-xs font-semibold truncate">
                             {p.homeName} vs {p.awayName}
                           </p>
-                          <span className="text-[10px] font-mono text-primary/50 whitespace-nowrap flex-shrink-0">
-                            {p.leagueName} &middot; {p.utcTime}
+                          <button
+                            onClick={() => removePick(p.matchId)}
+                            aria-label="Remove from slip"
+                            className="p-1 text-primary/50 hover:text-primary cursor-pointer flex-shrink-0"
+                          >
+                            <HiXMark className="h-4 w-4" />
+                          </button>
+                        </div>
+                        <div className="flex items-baseline justify-between gap-2">
+                          <span className="text-[11px] text-primary/70">
+                            <span className="font-mono text-primary/50">{p.market}</span>{" "}
+                            <span className="font-semibold text-secondary">{p.text}</span>
+                          </span>
+                          <span className="text-xs font-mono font-semibold">
+                            {p.odd.toFixed(2)}
                           </span>
                         </div>
-                        <button
-                          onClick={() => removePick(p.matchId)}
-                          className="p-1 text-primary/50 hover:text-primary cursor-pointer flex-shrink-0"
-                        >
-                          <HiXMark className="h-4 w-4" />
-                        </button>
                       </div>
-                      <div className="flex flex-wrap items-center gap-2">
-                        {BET_OPTIONS.map((option) => {
-                          const selected = (p.options ?? []).includes(option);
-                          return (
-                            <button
-                              key={option}
-                              onClick={() => toggleOption(p.matchId, option)}
-                              aria-pressed={selected}
-                              className={`iconButton w-18 ${
-                                selected ? "accentButton" : "defaultButton"
-                              }`}
-                            >
-                              {option}
-                            </button>
-                          );
-                        })}
-                        <input
-                          type="text"
-                          value={p.note}
-                          onChange={(e) =>
-                            updateNote(p.matchId, e.target.value)
-                          }
-                          placeholder="Note"
-                          className="inputField flex-1 min-w-[4rem] h-7 px-2 text-[10px]"
-                        />
-                      </div>
-                    </div>
-                  ))}
-                </div>
+                    ))}
+                  </div>
+                  <div className="flex-shrink-0 p-3 border-t border-background-light/30 flex items-baseline justify-between text-xs">
+                    <span className="text-primary/60">Total odds</span>
+                    <span className="font-mono font-semibold">
+                      {totalOdds.toFixed(2)}
+                    </span>
+                  </div>
+                </>
               )}
             </div>
           </CollapsibleCard>

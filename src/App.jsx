@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { FaGithub, FaLinkedin } from "react-icons/fa";
 import "./App.css";
 import ThemeToggle from "./components/ThemeToggle";
+import { Crab } from "./components/Crab";
 
 function App() {
   const [data, setData] = useState({ projects: [], reports: [] });
@@ -26,6 +27,7 @@ function App() {
 
   return (
     <div className="App">
+      <Crab />
       <div className="grid gap-x-12 mt-4 grid-cols-1 gap-y-4 mb-12">
         <div className="flex items-center justify-between gap-2">
           <h1 className="whitespace-nowrap text-sm font-normal lowercase sm:text-lg">

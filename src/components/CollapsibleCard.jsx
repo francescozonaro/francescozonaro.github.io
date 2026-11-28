@@ -42,7 +42,7 @@ export function CollapsibleCard({
       </div>
 
       <div
-        className={`grid transition-[grid-template-rows,opacity] duration-300 ease-in-out ${
+        className={`grid min-h-0 transition-[grid-template-rows,opacity] duration-300 ease-in-out ${
           isCollapsed ? "grid-rows-[0fr] opacity-0" : "grid-rows-[1fr] opacity-100"
         }`}
         aria-hidden={isCollapsed}

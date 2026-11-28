@@ -1,0 +1,142 @@
+// Cloudflare Worker: Pinnacle's guest API rejects requests that carry a browser
+// Origin header, so the Betting Notebook calls this Worker instead. One request
+// returns every tracked league with its pre-match odds in decimal format.
+// Unofficial, undocumented endpoint: it can change or disappear without notice.
+const BASE = "https://guest.api.arcadia.pinnacle.com/0.1";
+
+// [Pinnacle league id, display name] in display order. Entries sharing a name
+// (Serie C groups, Nations League divisions) are merged into one league.
+const LEAGUES = [
+  [2627, "Champions League"],
+  [2436, "Serie A"],
+  [2438, "Serie B"],
+  [217401, "Serie C"],
+  [217400, "Serie C"],
+  [217399, "Serie C"],
+  [1980, "Premier League"],
+  [2630, "Europa League"],
+  [214101, "Conference League"],
+  [2196, "LaLiga"],
+  [1842, "Bundesliga"],
+  [2036, "Ligue 1"],
+  [1977, "Championship"],
+  [302451, "Nations League"],
+  [200719, "Nations League"],
+];
+
+const TOTAL_LINES = [2.5];
+
+const toDecimal = (american) =>
+  +(american > 0 ? american / 100 + 1 : 100 / -american + 1).toFixed(2);
+
+// Odds keys: 1 X 2 | DNB1 DNB2 | GG NG | O2.5 U2.5
+export function buildMatches(matchups, markets) {
+  const marketsOf = new Map();
+  for (const mk of markets) {
+    if (mk.period !== 0 || (mk.status && mk.status !== "open")) continue;
+    marketsOf.set(mk.matchupId, [...(marketsOf.get(mk.matchupId) ?? []), mk]);
+  }
+  const specialsOf = new Map();
+  for (const s of matchups) {
+    if (!s.parentId || !s.special) continue;
+    specialsOf.set(s.parentId, [...(specialsOf.get(s.parentId) ?? []), s]);
+  }
+
+  const matches = [];
+  for (const m of matchups) {
+    if (m.type !== "matchup" || m.parentId) continue;
+    if (m.status !== "pending" || m.isLive) continue;
+    const home = m.participants.find((p) => p.alignment === "home")?.name;
+    const away = m.participants.find((p) => p.alignment === "away")?.name;
+    if (!home || !away) continue;
+
+    const odds = {};
+    for (const mk of marketsOf.get(m.id) ?? []) {
+      if (mk.type === "moneyline") {
+        for (const p of mk.prices) {
+          const key = { home: "1", draw: "X", away: "2" }[p.designation];
+          if (key) odds[key] = toDecimal(p.price);
+        }
+      } else if (mk.type === "total" && TOTAL_LINES.includes(mk.prices[0]?.points)) {
+        for (const p of mk.prices) {
+          const side = p.designation === "over" ? "O" : "U";
+          odds[`${side}${p.points}`] ??= toDecimal(p.price);
+        }
+      }
+    }
+
+    for (const s of specialsOf.get(m.id) ?? []) {
+      const mk = marketsOf.get(s.id)?.[0];
+      if (!mk) continue;
+      const names = new Map(s.participants.map((p) => [p.id, p.name]));
+      for (const p of mk.prices) {
+        const name = names.get(p.participantId);
+        const dec = toDecimal(p.price);
+        switch (s.special.description) {
+          case "Both Teams To Score?":
+            if (name === "Yes") odds.GG = dec;
+            else if (name === "No") odds.NG = dec;
+            break;
+          case "Draw No Bet":
+            if (name === home) odds.DNB1 = dec;
+            else if (name === away) odds.DNB2 = dec;
+            break;
+        }
+      }
+    }
+
+    if (Object.keys(odds).length === 0) continue;
+    matches.push({ id: m.id, startTime: m.startTime, home, away, odds });
+  }
+  return matches.sort((a, b) => a.startTime.localeCompare(b.startTime));
+}
+
+async function getJson(path) {
+  const res = await fetch(BASE + path, {
+    headers: { Accept: "application/json" },
+  });
+  if (!res.ok) throw new Error(`Pinnacle ${path} failed: ${res.status}`);
+  return res.json();
+}
+
+const CORS = { "Access-Control-Allow-Origin": "*" };
+
+export default {
+  async fetch() {
+    const results = await Promise.allSettled(
+      LEAGUES.map(async ([id, name]) => {
+        const [matchups, markets] = await Promise.all([
+          getJson(`/leagues/${id}/matchups`),
+          getJson(`/leagues/${id}/markets/straight`),
+        ]);
+        return { name, matches: buildMatches(matchups, markets) };
+      }),
+    );
+
+    if (results.every((r) => r.status === "rejected")) {
+      return new Response(JSON.stringify({ error: "Pinnacle unavailable" }), {
+        status: 502,
+        headers: { ...CORS, "Content-Type": "application/json" },
+      });
+    }
+
+    const byName = new Map();
+    for (const r of results) {
+      if (r.status !== "fulfilled" || r.value.matches.length === 0) continue;
+      const { name, matches } = r.value;
+      const league = byName.get(name) ?? { name, matches: [] };
+      league.matches = [...league.matches, ...matches].sort((a, b) =>
+        a.startTime.localeCompare(b.startTime),
+      );
+      byName.set(name, league);
+    }
+
+    return new Response(JSON.stringify({ leagues: [...byName.values()] }), {
+      headers: {
+        ...CORS,
+        "Content-Type": "application/json",
+        "Cache-Control": "no-store",
+      },
+    });
+  },
+};
