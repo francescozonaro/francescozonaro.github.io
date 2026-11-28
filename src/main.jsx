@@ -5,6 +5,7 @@ import App from "./App";
 import StatsbombShowcase from "./statsbomb-showcase/StatsbombShowcase";
 import FotmobCompanion from "./fotmob-companion/FotmobCompanion";
 import BettingNotebook from "./betting-notebook/BettingNotebook";
+import Status from "./status/Status";
 
 import { createHashRouter, RouterProvider } from "react-router-dom";
 
@@ -24,6 +25,10 @@ const router = createHashRouter([
   {
     path: "/betting-notebook",
     element: <BettingNotebook />,
+  },
+  {
+    path: "/status",
+    element: <Status />,
   },
 ]);
 

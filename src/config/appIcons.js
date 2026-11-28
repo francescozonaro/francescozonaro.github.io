@@ -12,6 +12,11 @@ export const APP_ICONS = {
     icon: "/img/fotmob-companion/apple-touch-icon.png",
     appleIcon: "/img/fotmob-companion/apple-touch-icon.png",
   },
+  status: {
+    title: "Status",
+    icon: "/img/fotmob-companion/apple-touch-icon.png",
+    appleIcon: "/img/fotmob-companion/apple-touch-icon.png",
+  },
 };
 
 export function getAppIcon(key) {
