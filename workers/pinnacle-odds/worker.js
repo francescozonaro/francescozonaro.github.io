@@ -91,9 +91,19 @@ export function buildMatches(matchups, markets) {
   return matches.sort((a, b) => a.startTime.localeCompare(b.startTime));
 }
 
+// Cache rule shared by every Worker on this site: cache the upstream response
+// in Cloudflare's edge cache for 30 seconds (successes only, errors are never
+// cached) and tell clients the same with Cache-Control. A request inside the
+// window reuses the cached upstream answer instead of calling it again.
+const CACHE_TTL_SECONDS = 30;
+
 async function getJson(path) {
   const res = await fetch(BASE + path, {
     headers: { Accept: "application/json" },
+    cf: {
+      cacheEverything: true,
+      cacheTtlByStatus: { "200-299": CACHE_TTL_SECONDS, "300-599": 0 },
+    },
   });
   if (!res.ok) throw new Error(`Pinnacle ${path} failed: ${res.status}`);
   return res.json();
@@ -131,11 +141,19 @@ export default {
       byName.set(name, league);
     }
 
-    return new Response(JSON.stringify({ leagues: [...byName.values()] }), {
+    // Say which leagues are missing because their request failed, so the page
+    // can tell "no matches" apart from "couldn't load".
+    const failedLeagues = [
+      ...new Set(
+        results.flatMap((r, i) => (r.status === "rejected" ? [LEAGUES[i][1]] : [])),
+      ),
+    ];
+
+    return new Response(JSON.stringify({ leagues: [...byName.values()], failedLeagues }), {
       headers: {
         ...CORS,
         "Content-Type": "application/json",
-        "Cache-Control": "no-store",
+        "Cache-Control": `public, max-age=${CACHE_TTL_SECONDS}`,
       },
     });
   },

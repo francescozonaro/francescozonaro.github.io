@@ -1,0 +1,56 @@
+name: Deploy Workers
+
+# Separate from the site deploy on purpose: a Worker problem must not block the
+# site, and the site deploy must not redeploy Workers. Runs only when something
+# under workers/ changes (or by hand from the Actions tab).
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "workers/**"
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    name: Deploy Cloudflare Workers
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      # Never ship a Worker that fails its tests.
+      - name: Test
+        run: npm test
+
+      # One step per Worker. Add a step for every new folder under workers/.
+      - name: Deploy pinnacle-odds
+        uses: cloudflare/wrangler-action@v4
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: workers/pinnacle-odds
+
+      - name: Deploy fotmob-fixtures
+        uses: cloudflare/wrangler-action@v4
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: workers/fotmob-fixtures
+
+      - name: Deploy fotmob-details
+        uses: cloudflare/wrangler-action@v4
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: workers/fotmob-details

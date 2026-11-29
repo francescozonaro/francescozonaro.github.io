@@ -26,3 +26,5 @@ dist-ssr
 
 # Claude
 .claude
+# Wrangler scratch files
+.wrangler

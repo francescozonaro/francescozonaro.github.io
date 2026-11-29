@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { buildMatches } from "./worker";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import worker, { buildMatches } from "./worker";
 
 const main = {
   id: 1,
@@ -117,5 +117,59 @@ describe("buildMatches", () => {
   it("ignores untracked total lines and non full-time markets", () => {
     expect(match.odds["O2.75"]).toBeUndefined();
     expect(match.odds[1]).toBe(3.2);
+  });
+});
+
+describe("worker fetch handler", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("names the leagues whose request failed instead of dropping them silently", async () => {
+    // Serie A (2436) fails; every other league answers with an empty list
+    vi.stubGlobal("fetch", (url) =>
+      String(url).includes("/leagues/2436/")
+        ? Promise.reject(new Error("rate limited"))
+        : Promise.resolve({ ok: true, json: async () => [] }),
+    );
+    const body = await (await worker.fetch()).json();
+    expect(body.failedLeagues).toEqual(["Serie A"]);
+  });
+
+  it("lists a league once even when several of its groups fail", async () => {
+    vi.stubGlobal("fetch", (url) =>
+      [217401, 217400].some((id) => String(url).includes(`/leagues/${id}/`))
+        ? Promise.reject(new Error("down"))
+        : Promise.resolve({ ok: true, json: async () => [] }),
+    );
+    const body = await (await worker.fetch()).json();
+    expect(body.failedLeagues).toEqual(["Serie C"]);
+  });
+
+  it("reports nothing failed when everything answers", async () => {
+    vi.stubGlobal("fetch", () =>
+      Promise.resolve({ ok: true, json: async () => [] }),
+    );
+    expect((await (await worker.fetch()).json()).failedLeagues).toEqual([]);
+  });
+
+  it("still returns 502 when every league fails", async () => {
+    vi.stubGlobal("fetch", () => Promise.reject(new Error("down")));
+    expect((await worker.fetch()).status).toBe(502);
+  });
+});
+
+describe("cache rule", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("caches upstream successes for 30 seconds, never errors, and says so to clients", async () => {
+    const fetchMock = vi.fn(() =>
+      Promise.resolve({ ok: true, json: async () => [] }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    const res = await worker.fetch();
+    expect(fetchMock.mock.calls[0][1].cf).toEqual({
+      cacheEverything: true,
+      cacheTtlByStatus: { "200-299": 30, "300-599": 0 },
+    });
+    expect(res.headers.get("Cache-Control")).toBe("public, max-age=30");
   });
 });
