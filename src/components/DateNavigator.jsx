@@ -2,7 +2,7 @@ import { HiChevronLeft, HiChevronRight } from "react-icons/hi2";
 import {
   shiftDateString,
   formatDateLabel,
-} from "../fotmob-companion/utils/date";
+} from "../utils/date";
 
 // Controlled day picker: shows `date` (YYYY-MM-DD) and asks the page for the
 // previous/next day through `onChange`.

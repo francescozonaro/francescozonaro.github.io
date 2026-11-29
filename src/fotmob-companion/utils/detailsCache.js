@@ -1,3 +1,5 @@
+import { readJsonObject } from "../../utils/storage";
+
 const CACHE_KEY_PREFIX = "fotmob-companion:details:";
 const MAX_CACHE_AGE_DAYS = 14;
 
@@ -8,12 +10,7 @@ function cacheKey(dateStr) {
 }
 
 function readDayCache(dateStr) {
-  try {
-    const raw = localStorage.getItem(cacheKey(dateStr));
-    return raw ? JSON.parse(raw) : {};
-  } catch {
-    return {};
-  }
+  return readJsonObject(cacheKey(dateStr));
 }
 
 function writeDayCache(dateStr, dayCache) {

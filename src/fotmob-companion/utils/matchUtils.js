@@ -5,7 +5,7 @@ function formatLiveMinute(liveTimeShort) {
   return liveTimeShort.replace(/[^a-zA-Z0-9]/g, "");
 }
 
-export function formatKickoffTime(utcTime) {
+function formatKickoffTime(utcTime) {
   if (!utcTime) return "TBD";
   return new Date(utcTime).toLocaleTimeString([], {
     hour: "2-digit",

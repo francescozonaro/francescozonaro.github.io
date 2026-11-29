@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { fetchFixtures } from "../api/fotmobApi";
-import { getLocalDateString } from "../utils/date";
+import { getLocalDateString } from "../../utils/date";
 import { transformFotmobMatch } from "../utils/matchUtils";
 
 const POLLING_INTERVAL = 60000;

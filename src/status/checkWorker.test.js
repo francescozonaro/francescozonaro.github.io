@@ -4,26 +4,36 @@ import { checkWorker } from "./checkWorker";
 afterEach(() => vi.unstubAllGlobals());
 
 const stubFetch = (impl) => vi.stubGlobal("fetch", vi.fn(impl));
+const reply = (status, extra = {}) => async () => ({
+  status,
+  ok: status >= 200 && status < 300,
+  ...extra,
+});
 
 describe("checkWorker", () => {
   it("counts a 200 as up", async () => {
-    stubFetch(async () => ({ status: 200 }));
+    stubFetch(reply(200));
     expect(await checkWorker("https://w")).toMatchObject({ up: true, status: 200 });
   });
 
-  it("counts a 400 as up: the worker answered, it just rejected the params", async () => {
-    stubFetch(async () => ({ status: 400 }));
-    expect(await checkWorker("https://w")).toMatchObject({ up: true, status: 400 });
+  it.each([
+    [400, "the worker rejected a request that should be valid"],
+    [401, "blocked"],
+    [403, "blocked"],
+    [404, "Cloudflare's answer for a missing worker"],
+    [429, "rate limited or out of quota"],
+    [500, "the worker threw"],
+    [503, "unavailable"],
+  ])("counts a %i as down: %s", async (status) => {
+    stubFetch(reply(status));
+    expect(await checkWorker("https://w")).toMatchObject({ up: false, status });
   });
 
-  it("counts a 404 as down: Cloudflare's answer for a missing worker", async () => {
-    stubFetch(async () => ({ status: 404 }));
-    expect(await checkWorker("https://w")).toMatchObject({ up: false, status: 404 });
-  });
-
-  it("counts a 5xx as down", async () => {
-    stubFetch(async () => ({ status: 500 }));
-    expect(await checkWorker("https://w")).toMatchObject({ up: false, status: 500 });
+  it("does not download the response body, only the status matters", async () => {
+    const cancel = vi.fn();
+    stubFetch(reply(200, { body: { cancel } }));
+    await checkWorker("https://w");
+    expect(cancel).toHaveBeenCalledOnce();
   });
 
   it("counts a network failure as down", async () => {
@@ -37,7 +47,9 @@ describe("checkWorker", () => {
     stubFetch(
       (_url, { signal }) =>
         new Promise((_, reject) =>
-          signal.addEventListener("abort", () => reject(new Error("aborted"))),
+          signal.addEventListener("abort", () =>
+            reject(Object.assign(new Error("aborted"), { name: "AbortError" })),
+          ),
         ),
     );
     expect(await checkWorker("https://w", 10)).toMatchObject({ up: false, status: null });

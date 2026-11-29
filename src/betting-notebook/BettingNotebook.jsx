@@ -5,8 +5,10 @@ import { SearchInput } from "../components/SearchInput";
 import { DateNavigator } from "../components/DateNavigator";
 import { CollapsibleCard } from "../components/CollapsibleCard";
 import { usePageIcon } from "../hooks/usePageIcon";
+import { useMediaQuery } from "../hooks/useMediaQuery";
 import { getAppIcon } from "../config/appIcons";
-import { getLocalDateString } from "../fotmob-companion/utils/date";
+import { getLocalDateString } from "../utils/date";
+import { readJsonObject } from "../utils/storage";
 import { usePinnacleMatches } from "./hooks/usePinnacleMatches";
 
 const STORAGE_KEY = "betting-notebook-slip";
@@ -33,11 +35,13 @@ const MARKETS = COLUMNS.reduce((markets, col) => {
   return markets;
 }, []);
 
-// From xl up the odds sit in one table row. Tailwind needs the full class
-// string: one 3.2rem track per COLUMNS entry (grouped by market) with a 1rem
-// spacer track between markets. Below xl each match stacks its markets.
+// From 1280px up (the table needs about 650px next to the slip) the odds sit in
+// one table row; below it each match stacks its markets. Only one of the two
+// layouts is rendered. Tailwind needs the full class string: one 3.2rem track
+// per COLUMNS entry (grouped by market) with a 1rem spacer between markets.
+const TABLE_QUERY = "(min-width: 1280px)";
 const ROW_GRID =
-  "xl:grid xl:grid-cols-[minmax(9rem,1fr)_repeat(3,3.2rem)_1rem_repeat(2,3.2rem)_1rem_repeat(2,3.2rem)_1rem_repeat(2,3.2rem)] xl:items-center";
+  "grid grid-cols-[minmax(9rem,1fr)_repeat(3,3.2rem)_1rem_repeat(2,3.2rem)_1rem_repeat(2,3.2rem)_1rem_repeat(2,3.2rem)] items-center";
 
 function OddButton({ odd, selected, onClick, label }) {
   const missing = odd === undefined;
@@ -81,17 +85,6 @@ function columnCells(renderCell) {
   ));
 }
 
-function loadPicks() {
-  try {
-    const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY));
-    return parsed && typeof parsed === "object" && !Array.isArray(parsed)
-      ? parsed
-      : {};
-  } catch {
-    return {};
-  }
-}
-
 function formatTime(startTime) {
   return new Date(startTime).toLocaleTimeString([], {
     hour: "2-digit",
@@ -105,9 +98,10 @@ export default function BettingNotebook() {
   const todayStr = getLocalDateString();
   const [selectedDate, setSelectedDate] = useState(todayStr);
   const [searchQuery, setSearchQuery] = useState("");
-  const [picks, setPicks] = useState(loadPicks);
+  const [picks, setPicks] = useState(() => readJsonObject(STORAGE_KEY));
   const [collapsedGroups, setCollapsedGroups] = useState({});
   const [slipCollapsed, setSlipCollapsed] = useState(false);
+  const isTable = useMediaQuery(TABLE_QUERY);
 
   const { leagues, failedLeagues, loading, failed } = usePinnacleMatches();
 
@@ -275,22 +269,28 @@ export default function BettingNotebook() {
                 onToggleCollapse={() => toggleCollapseGroup(league.name)}
               >
                 <div className="overflow-x-auto no-scrollbar">
-                  <div className="xl:min-w-max">
-                    <div className={`hidden ${ROW_GRID} px-3 py-2 text-[10px] font-mono text-primary/50`}>
-                      <span />
-                      {columnCells((col) => (
-                        <span className="text-center">{col.short}</span>
-                      ))}
-                    </div>
+                  <div className={isTable ? "min-w-max" : undefined}>
+                    {isTable && (
+                      <div className={`${ROW_GRID} px-3 py-2 text-[10px] font-mono text-primary/50`}>
+                        <span />
+                        {columnCells((col) => (
+                          <span className="text-center">{col.short}</span>
+                        ))}
+                      </div>
+                    )}
 
                     <div className="divide-y divide-background-light/30 border-t border-background-light/30">
                       {league.matches.map((match) => (
                         <div
                           key={match.id}
-                          className={`flex flex-col gap-3 xl:gap-0 ${ROW_GRID} px-3 py-2`}
+                          className={`${isTable ? ROW_GRID : "flex flex-col gap-3"} px-3 py-2`}
                         >
-                          <div className="min-w-0 flex items-baseline justify-between gap-2 xl:block xl:pr-2">
-                            <p className="text-xs font-semibold xl:truncate">
+                          <div
+                            className={`min-w-0 ${
+                              isTable ? "pr-2" : "flex items-baseline justify-between gap-2"
+                            }`}
+                          >
+                            <p className={`text-xs font-semibold ${isTable ? "truncate" : ""}`}>
                               {match.home} vs {match.away}
                             </p>
                             <p className="text-[10px] font-mono text-primary/50 flex-shrink-0">
@@ -298,30 +298,8 @@ export default function BettingNotebook() {
                             </p>
                           </div>
 
-                          <div className="flex flex-col gap-1.5 xl:hidden">
-                            {MARKETS.map((group) => (
-                              <div key={group.market} className="flex items-center gap-2">
-                                <span className="w-14 flex-shrink-0 text-[10px] font-mono text-primary/50">
-                                  {group.market}
-                                </span>
-                                <div className="flex flex-1 gap-1">
-                                  {group.cols.map((col) => (
-                                    <div key={col.key} className="flex-1 min-w-0">
-                                      <OddButton
-                                        label={col.text}
-                                        odd={match.odds[col.key]}
-                                        selected={picks[match.id]?.key === col.key}
-                                        onClick={() => togglePick(match, league.name, col)}
-                                      />
-                                    </div>
-                                  ))}
-                                </div>
-                              </div>
-                            ))}
-                          </div>
-
-                          <div className="hidden xl:contents">
-                            {columnCells((col) => (
+                          {isTable ? (
+                            columnCells((col) => (
                               <div className="px-0.5">
                                 <OddButton
                                   odd={match.odds[col.key]}
@@ -329,8 +307,30 @@ export default function BettingNotebook() {
                                   onClick={() => togglePick(match, league.name, col)}
                                 />
                               </div>
-                            ))}
-                          </div>
+                            ))
+                          ) : (
+                            <div className="flex flex-col gap-1.5">
+                              {MARKETS.map((group) => (
+                                <div key={group.market} className="flex items-center gap-2">
+                                  <span className="w-14 flex-shrink-0 text-[10px] font-mono text-primary/50">
+                                    {group.market}
+                                  </span>
+                                  <div className="flex flex-1 gap-1">
+                                    {group.cols.map((col) => (
+                                      <div key={col.key} className="flex-1 min-w-0">
+                                        <OddButton
+                                          label={col.text}
+                                          odd={match.odds[col.key]}
+                                          selected={picks[match.id]?.key === col.key}
+                                          onClick={() => togglePick(match, league.name, col)}
+                                        />
+                                      </div>
+                                    ))}
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+                          )}
                         </div>
                       ))}
                     </div>

@@ -13,7 +13,7 @@ const LINK_TYPES = {
 
 const buttonClass = "cardComponent smallEnlarge iconButton font-semibold";
 
-export function LinkButton({ type, url }) {
+function LinkButton({ type, url }) {
   const { icon: Icon, label } = LINK_TYPES[type] || {};
   if (!Icon) return null;
 

@@ -3,7 +3,7 @@ import {
   SERVERLESS_DETAILS_WORKER_URL,
 } from "../fotmob-companion/api/fotmobApi";
 import { PINNACLE_WORKER_URL } from "../betting-notebook/api/pinnacleApi";
-import { getLocalDateString } from "../fotmob-companion/utils/date";
+import { getLocalDateString } from "../utils/date";
 
 // Every Cloudflare Worker the site depends on. Add each new worker here so
 // the Status page keeps pinging it. `ping` builds the URL to test, with

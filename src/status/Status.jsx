@@ -5,6 +5,7 @@ import { SearchInput } from "../components/SearchInput";
 import { CollapsibleCard } from "../components/CollapsibleCard";
 import { usePageIcon } from "../hooks/usePageIcon";
 import { getAppIcon } from "../config/appIcons";
+import { readJsonObject } from "../utils/storage";
 import { checkWorker } from "./checkWorker";
 import { WORKERS } from "./workers";
 
@@ -45,18 +46,6 @@ function describe(result) {
 
 const LAST_OK_KEY = "status-workers-last-ok";
 
-// worker name -> timestamp of its latest successful check, kept across visits
-function loadLastOk() {
-  try {
-    const parsed = JSON.parse(localStorage.getItem(LAST_OK_KEY));
-    return parsed && typeof parsed === "object" && !Array.isArray(parsed)
-      ? parsed
-      : {};
-  } catch {
-    return {};
-  }
-}
-
 function formatLastOk(timestamp) {
   if (!timestamp) return "last OK: never";
   const date = new Date(timestamp);
@@ -81,7 +70,7 @@ export default function Status() {
   // worker name -> { up, status, ms }; a missing entry means "still checking"
   const [results, setResults] = useState({});
 
-  const [lastOk, setLastOk] = useState(loadLastOk);
+  const [lastOk, setLastOk] = useState(() => readJsonObject(LAST_OK_KEY));
 
   useEffect(() => {
     try {

@@ -1,4 +1,4 @@
-export const FAVORITE_TEAMS = [
+const FAVORITE_TEAMS = [
   8634, // "Barcelona"
   10003, // "Swansea"
   189481, // "Brescia"
@@ -8,7 +8,7 @@ export const FAVORITE_TEAMS = [
   6659, // "Italy U21"
 ];
 
-export const FAVORITE_LEAGUES = [
+const FAVORITE_LEAGUES = [
   55, // Serie A (Italy)
   86, // Serie B (Italy)
   141, // Coppa Italia (Italy)

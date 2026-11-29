@@ -9,7 +9,7 @@ import { LongRangeGoalsWidget } from "./components/LongRangeGoalsWidget";
 import { ShotQualityWidget } from "./components/ShotQualityWidget";
 import { useMatchesForDate } from "./hooks/useMatchesForDate";
 import { useMatchDetails } from "./hooks/useMatchDetails";
-import { getLocalDateString } from "./utils/date";
+import { getLocalDateString } from "../utils/date";
 import { isFavoriteMatch } from "./utils/favorites";
 
 export default function FotmobCompanion() {

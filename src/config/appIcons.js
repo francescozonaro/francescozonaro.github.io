@@ -1,7 +1,7 @@
-export const DEFAULT_ICON = "/favicon.ico";
-export const DEFAULT_APPLE_ICON = "/img/main/apple-touch-icon.png";
+const DEFAULT_ICON = "/favicon.ico";
+const DEFAULT_APPLE_ICON = "/img/main/apple-touch-icon.png";
 
-export const APP_ICONS = {
+const APP_ICONS = {
   "fotmob-companion": {
     title: "FotMob Companion",
     icon: "/img/fotmob-companion/apple-touch-icon.png",

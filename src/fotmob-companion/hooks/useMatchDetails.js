@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from "react";
 import { fetchMatchDetails } from "../api/fotmobApi";
 import { extractGoalEvents, isDetailsComplete } from "../utils/goalEvents";
+import { afterDetails, shouldFetchDetails } from "../utils/detailsPolicy";
 import {
   getCachedDetails,
   setCachedDetails,
@@ -35,9 +36,12 @@ export function useMatchDetails(matches, dateStr) {
   useEffect(() => {
     matches.forEach((match) => {
       const totalGoals = match.home.score + match.away.score;
-      if (totalGoals === 0) return;
-      if (matchesBeingFetchedRef.current.has(match.id)) return;
-      if (lastScoreRef.current[match.id] === totalGoals) return;
+      const wanted = shouldFetchDetails({
+        totalGoals,
+        beingFetched: matchesBeingFetchedRef.current.has(match.id),
+        lastScore: lastScoreRef.current[match.id],
+      });
+      if (!wanted) return;
 
       matchesBeingFetchedRef.current.add(match.id);
 
@@ -46,24 +50,21 @@ export function useMatchDetails(matches, dateStr) {
           const goals = extractGoalEvents(data);
           setDetailsMap((prev) => ({ ...prev, [match.id]: goals }));
 
-          // Stop retrying once the data is complete, or the match is over
-          // (nothing more will change).
-          const isComplete = isDetailsComplete(
+          const complete = isDetailsComplete(
             goals,
             totalGoals,
             data?.general?.coverageLevel,
           );
-          if (isComplete || match.finished) {
-            lastScoreRef.current[match.id] = totalGoals;
-          }
-
-          // Only persist complete data: a finished match that is still
-          // missing scorers/coords is retried on the next page load.
-          if (isComplete) {
+          const { rememberScore, persist } = afterDetails({
+            complete,
+            finished: match.finished,
+          });
+          if (rememberScore) lastScoreRef.current[match.id] = totalGoals;
+          if (persist) {
             setCachedDetails(dateStr, match.id, {
               goals,
               totalGoals,
-              isComplete,
+              isComplete: complete,
             });
           }
         })

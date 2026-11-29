@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { CRAB_FRAMES } from "./crabSprite";
+import { useMediaQuery } from "../hooks/useMediaQuery";
 
 const P = 2; // dot size in px (16x16 dots = a 32px crab)
 const OPACITY = 1;
@@ -31,24 +32,13 @@ function crabColors() {
   ];
 }
 
-function useDesktop() {
-  const [on, setOn] = useState(() => window.matchMedia(DESKTOP).matches);
-  useEffect(() => {
-    const mq = window.matchMedia(DESKTOP);
-    const update = () => setOn(mq.matches);
-    mq.addEventListener("change", update);
-    return () => mq.removeEventListener("change", update);
-  }, []);
-  return on;
-}
-
 // A tiny pixel crab that scuttles to the cursor, claws snapping. It never turns: it keeps
 // facing up and walks in a straight line in any direction, like a real crab.
 // Full-viewport, click-through canvas; nothing shows until the mouse first moves, so touch
 // devices never see it. Desktop only, and off for reduced-motion users.
 export function Crab() {
   const ref = useRef(null);
-  const desktop = useDesktop();
+  const desktop = useMediaQuery(DESKTOP);
 
   useEffect(() => {
     if (
@@ -66,11 +56,11 @@ export function Crab() {
     let moving = false;
     let last = 0;
     let raf = 0;
+    let colors = crabColors(); // read once; refreshed when the theme changes
 
     const draw = () => {
       ctx.clearRect(0, 0, w, h);
       ctx.globalAlpha = OPACITY;
-      const colors = crabColors();
       const ox = Math.round(pos.x / P);
       const oy = Math.round(pos.y / P);
       // walking frames while it moves; the original legs once it has stopped
@@ -125,6 +115,16 @@ export function Crab() {
       if (pos && !raf) draw();
     }, CLAW_MS);
 
+    // the theme toggle changes the <html> class: re-read the colours then
+    const watchTheme = new MutationObserver(() => {
+      colors = crabColors();
+      if (pos) draw();
+    });
+    watchTheme.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["class"],
+    });
+
     resize();
     window.addEventListener("resize", resize);
     window.addEventListener("mousemove", onMove);
@@ -133,6 +133,7 @@ export function Crab() {
       window.removeEventListener("mousemove", onMove);
       cancelAnimationFrame(raf);
       clearInterval(idle);
+      watchTheme.disconnect();
     };
   }, [desktop]);
 
