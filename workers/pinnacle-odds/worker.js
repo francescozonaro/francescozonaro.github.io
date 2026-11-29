@@ -97,19 +97,37 @@ export function buildMatches(matchups, markets) {
 // window reuses the cached upstream answer instead of calling it again.
 const CACHE_TTL_SECONDS = 30;
 
-// `cacheStatuses` collects Cloudflare's cf-cache-status (HIT, MISS, ...) of each
-// upstream answer, so the response can report whether the cache is working.
-async function getJson(path, cacheStatuses) {
-  const res = await fetch(BASE + path, {
-    headers: { Accept: "application/json" },
-    cf: {
-      cacheEverything: true,
-      cacheTtlByStatus: { "200-299": CACHE_TTL_SECONDS, "300-599": 0 },
-    },
-  });
-  cacheStatuses.push(res.headers?.get("cf-cache-status") ?? "NONE");
-  if (!res.ok) throw new Error(`Pinnacle ${path} failed: ${res.status}`);
-  return res.json();
+// `diag` collects what happened to each upstream call, so the response can say
+// whether the cache works and why a call failed: `cacheStatuses` holds
+// Cloudflare's cf-cache-status (HIT, MISS, ...), `failures` one line per failure.
+const oneLine = (text) => text.replace(/[^\x20-\x7e]/g, "?").slice(0, 80);
+
+async function getJson(path, diag) {
+  let res;
+  try {
+    res = await fetch(BASE + path, {
+      headers: { Accept: "application/json" },
+      cf: {
+        cacheEverything: true,
+        cacheTtlByStatus: { "200-299": CACHE_TTL_SECONDS, "300-599": 0 },
+      },
+    });
+  } catch (err) {
+    diag.failures.push(`${path} threw ${oneLine(String(err.message))}`);
+    throw err;
+  }
+  diag.cacheStatuses.push(res.headers?.get("cf-cache-status") ?? "NONE");
+  if (!res.ok) {
+    const body = await res.text().catch(() => "");
+    diag.failures.push(`${path} ${res.status} ${oneLine(body)}`);
+    throw new Error(`Pinnacle ${path} failed: ${res.status}`);
+  }
+  try {
+    return await res.json();
+  } catch (err) {
+    diag.failures.push(`${path} bad JSON`);
+    throw err;
+  }
 }
 
 // ["HIT", "HIT", "MISS"] -> "HIT=2,MISS=1"
@@ -124,12 +142,12 @@ const CORS = { "Access-Control-Allow-Origin": "*" };
 
 export default {
   async fetch() {
-    const cacheStatuses = [];
+    const diag = { cacheStatuses: [], failures: [] };
     const results = await Promise.allSettled(
       LEAGUES.map(async ([id, name]) => {
         const [matchups, markets] = await Promise.all([
-          getJson(`/leagues/${id}/matchups`, cacheStatuses),
-          getJson(`/leagues/${id}/markets/straight`, cacheStatuses),
+          getJson(`/leagues/${id}/matchups`, diag),
+          getJson(`/leagues/${id}/markets/straight`, diag),
         ]);
         return { name, matches: buildMatches(matchups, markets) };
       }),
@@ -167,7 +185,8 @@ export default {
         "Content-Type": "application/json",
         "Cache-Control": `public, max-age=${CACHE_TTL_SECONDS}`,
         // Diagnostic: how the upstream calls were served, e.g. "HIT=30".
-        "X-Upstream-Cache": summarize(cacheStatuses),
+        "X-Upstream-Cache": summarize(diag.cacheStatuses),
+        "X-Upstream-Failures": diag.failures.length ? diag.failures.join(" | ") : "none",
       },
     });
   },

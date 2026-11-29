@@ -199,3 +199,44 @@ describe("X-Upstream-Cache diagnostic", () => {
     expect(res.headers.get("X-Upstream-Cache")).toBe("NONE=30");
   });
 });
+
+describe("X-Upstream-Failures diagnostic", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  const fine = () =>
+    Promise.resolve({ ok: true, headers: new Headers(), json: async () => [] });
+
+  it("says none when every call worked", async () => {
+    vi.stubGlobal("fetch", fine);
+    expect((await worker.fetch()).headers.get("X-Upstream-Failures")).toBe("none");
+  });
+
+  it("names the failing call, its status and the start of the body", async () => {
+    vi.stubGlobal("fetch", (url) =>
+      String(url).includes("/leagues/2436/matchups")
+        ? Promise.resolve({
+            ok: false,
+            status: 429,
+            headers: new Headers(),
+            text: async () => "slow down\nplease",
+          })
+        : fine(),
+    );
+    const res = await worker.fetch();
+    expect(res.headers.get("X-Upstream-Failures")).toBe(
+      "/leagues/2436/matchups 429 slow down?please",
+    );
+    expect((await res.json()).failedLeagues).toEqual(["Serie A"]);
+  });
+
+  it("names a call that threw instead of answering", async () => {
+    vi.stubGlobal("fetch", (url) =>
+      String(url).includes("/leagues/2438/markets/straight")
+        ? Promise.reject(new Error("Network connection lost"))
+        : fine(),
+    );
+    expect((await worker.fetch()).headers.get("X-Upstream-Failures")).toBe(
+      "/leagues/2438/markets/straight threw Network connection lost",
+    );
+  });
+});
