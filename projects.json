@@ -3,7 +3,7 @@
     {
       "year": 2026,
       "title": "Betting Notebook",
-      "description": "Betting utility for selecting and tracking matches, built on FotMob data.",
+      "description": "Betting utility for browsing Pinnacle odds and building a bet slip.",
       "links": [
         {
           "type": "link",
