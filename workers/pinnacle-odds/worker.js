@@ -97,7 +97,9 @@ export function buildMatches(matchups, markets) {
 // window reuses the cached upstream answer instead of calling it again.
 const CACHE_TTL_SECONDS = 30;
 
-async function getJson(path) {
+// `cacheStatuses` collects Cloudflare's cf-cache-status (HIT, MISS, ...) of each
+// upstream answer, so the response can report whether the cache is working.
+async function getJson(path, cacheStatuses) {
   const res = await fetch(BASE + path, {
     headers: { Accept: "application/json" },
     cf: {
@@ -105,19 +107,29 @@ async function getJson(path) {
       cacheTtlByStatus: { "200-299": CACHE_TTL_SECONDS, "300-599": 0 },
     },
   });
+  cacheStatuses.push(res.headers?.get("cf-cache-status") ?? "NONE");
   if (!res.ok) throw new Error(`Pinnacle ${path} failed: ${res.status}`);
   return res.json();
 }
+
+// ["HIT", "HIT", "MISS"] -> "HIT=2,MISS=1"
+const summarize = (statuses) =>
+  Object.entries(
+    statuses.reduce((n, s) => ({ ...n, [s]: (n[s] ?? 0) + 1 }), {}),
+  )
+    .map(([status, count]) => `${status}=${count}`)
+    .join(",");
 
 const CORS = { "Access-Control-Allow-Origin": "*" };
 
 export default {
   async fetch() {
+    const cacheStatuses = [];
     const results = await Promise.allSettled(
       LEAGUES.map(async ([id, name]) => {
         const [matchups, markets] = await Promise.all([
-          getJson(`/leagues/${id}/matchups`),
-          getJson(`/leagues/${id}/markets/straight`),
+          getJson(`/leagues/${id}/matchups`, cacheStatuses),
+          getJson(`/leagues/${id}/markets/straight`, cacheStatuses),
         ]);
         return { name, matches: buildMatches(matchups, markets) };
       }),
@@ -154,6 +166,8 @@ export default {
         ...CORS,
         "Content-Type": "application/json",
         "Cache-Control": `public, max-age=${CACHE_TTL_SECONDS}`,
+        // Diagnostic: how the upstream calls were served, e.g. "HIT=30".
+        "X-Upstream-Cache": summarize(cacheStatuses),
       },
     });
   },

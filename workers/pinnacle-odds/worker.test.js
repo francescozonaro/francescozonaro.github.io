@@ -173,3 +173,29 @@ describe("cache rule", () => {
     expect(res.headers.get("Cache-Control")).toBe("public, max-age=30");
   });
 });
+
+describe("X-Upstream-Cache diagnostic", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  const answer = (status) =>
+    Promise.resolve({
+      ok: true,
+      headers: new Headers(status ? { "cf-cache-status": status } : {}),
+      json: async () => [],
+    });
+
+  it("counts how the upstream calls were served", async () => {
+    // Serie A's two calls miss, everything else hits
+    vi.stubGlobal("fetch", (url) =>
+      answer(String(url).includes("/leagues/2436/") ? "MISS" : "HIT"),
+    );
+    const res = await worker.fetch();
+    expect(res.headers.get("X-Upstream-Cache")).toBe("HIT=28,MISS=2");
+  });
+
+  it("says NONE when Cloudflare sends no cache status", async () => {
+    vi.stubGlobal("fetch", () => answer(null));
+    const res = await worker.fetch();
+    expect(res.headers.get("X-Upstream-Cache")).toBe("NONE=30");
+  });
+});
