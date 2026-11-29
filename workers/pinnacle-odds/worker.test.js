@@ -223,9 +223,8 @@ describe("X-Upstream-Failures diagnostic", () => {
         : fine(),
     );
     const res = await worker.fetch();
-    // tried 3 times, so the failure is listed 3 times
     expect(res.headers.get("X-Upstream-Failures")).toBe(
-      Array(3).fill("/leagues/2436/matchups 429 slow down?please").join(" | "),
+      "/leagues/2436/matchups 429 slow down?please",
     );
     expect((await res.json()).failedLeagues).toEqual(["Serie A"]);
   });
@@ -237,49 +236,35 @@ describe("X-Upstream-Failures diagnostic", () => {
         : fine(),
     );
     expect((await worker.fetch()).headers.get("X-Upstream-Failures")).toBe(
-      Array(3).fill("/leagues/2438/markets/straight Network connection lost").join(" | "),
+      "/leagues/2438/markets/straight Network connection lost",
     );
   });
 
-  it("retries a transient 401 and still returns the league", async () => {
-    let calls = 0;
-    vi.stubGlobal("fetch", (url) => {
-      if (String(url).includes("/leagues/2436/matchups") && calls++ === 0) {
-        return Promise.resolve({
-          ok: false,
-          status: 401,
-          headers: new Headers(),
-          text: async () => "No authorization token provided",
-        });
-      }
-      return fine();
+  it("never has more than 4 Pinnacle calls in flight at once", async () => {
+    let inFlight = 0;
+    let peak = 0;
+    vi.stubGlobal("fetch", async () => {
+      inFlight += 1;
+      peak = Math.max(peak, inFlight);
+      await new Promise((r) => setTimeout(r, 5));
+      inFlight -= 1;
+      return { ok: true, headers: new Headers(), json: async () => [] };
     });
-    const res = await worker.fetch();
-    expect((await res.json()).failedLeagues).toEqual([]);
-    expect(res.headers.get("X-Upstream-Failures")).toBe(
-      "/leagues/2436/matchups 401 No authorization token provided",
-    );
+    await worker.fetch();
+    expect(peak).toBe(4);
   });
 
-  it("gives up on a call after 3 attempts", async () => {
-    const fetchMock = vi.fn((url) =>
-      String(url).includes("/leagues/2436/matchups")
-        ? Promise.reject(new Error("down"))
-        : fine(),
+  it("does not retry a refused call: Pinnacle keeps refusing it for seconds", async () => {
+    const fetchMock = vi.fn(() =>
+      Promise.resolve({
+        ok: false,
+        status: 401,
+        headers: new Headers(),
+        text: async () => "No authorization token provided",
+      }),
     );
     vi.stubGlobal("fetch", fetchMock);
     await worker.fetch();
-    const serieAMatchups = fetchMock.mock.calls.filter((c) =>
-      String(c[0]).includes("/leagues/2436/matchups"),
-    );
-    expect(serieAMatchups).toHaveLength(3);
-  });
-
-  it("never makes more than 40 Pinnacle calls even if everything fails", async () => {
-    const fetchMock = vi.fn(() => Promise.reject(new Error("down")));
-    vi.stubGlobal("fetch", fetchMock);
-    const res = await worker.fetch();
-    expect(res.status).toBe(502);
-    expect(fetchMock.mock.calls.length).toBeLessThanOrEqual(40); // 30 calls + 10 retries
+    expect(fetchMock).toHaveBeenCalledTimes(30); // one try per call
   });
 });

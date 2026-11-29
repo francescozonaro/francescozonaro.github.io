@@ -99,39 +99,56 @@ const CACHE_TTL_SECONDS = 30;
 
 // `diag` collects what happened to each upstream call, so the response can say
 // whether the cache works and why calls failed: `cacheStatuses` holds
-// Cloudflare's cf-cache-status (HIT, MISS, ...), `failures` one line per failed
-// attempt (including ones a retry later fixed), `retriesLeft` the retry budget.
+// Cloudflare's cf-cache-status (HIT, MISS, ...), `failures` one line per failure.
 const oneLine = (text) => text.replace(/[^\x20-\x7e]/g, "?").slice(0, 80);
 
-// Pinnacle's guest API now and then answers a call with 401 "No authorization
-// token provided" (about 3% of calls from Cloudflare) that works a moment
-// later, so a failed call is retried, up to MAX_ATTEMPTS tries per call. The
-// retry budget is shared by all 30 calls to stay under Workers' 50-subrequests-
-// per-request limit even if Pinnacle is down.
-const MAX_ATTEMPTS = 3;
-const RETRY_BUDGET = 10;
+// Pinnacle's guest API now and then refuses a call with 401 "No authorization
+// token provided", more often when many calls arrive at once. A refused call
+// keeps being refused for a few seconds (measured 1 to 7 s), so retrying it
+// right away does not help: the page asks again ~10 s later instead, and by
+// then the cache holds every league that worked. To avoid bursts, never have
+// more than MAX_PARALLEL calls in flight.
+const MAX_PARALLEL = 4;
+
+function createLimiter(max) {
+  let active = 0;
+  const waiting = [];
+  const next = () => {
+    if (active >= max || waiting.length === 0) return;
+    active += 1;
+    const { task, resolve, reject } = waiting.shift();
+    task()
+      .then(resolve, reject)
+      .finally(() => {
+        active -= 1;
+        next();
+      });
+  };
+  return (task) =>
+    new Promise((resolve, reject) => {
+      waiting.push({ task, resolve, reject });
+      next();
+    });
+}
 
 async function getJson(path, diag) {
-  for (let attempt = 1; ; attempt += 1) {
-    try {
-      const res = await fetch(BASE + path, {
-        headers: { Accept: "application/json" },
-        cf: {
-          cacheEverything: true,
-          cacheTtlByStatus: { "200-299": CACHE_TTL_SECONDS, "300-599": 0 },
-        },
-      });
-      diag.cacheStatuses.push(res.headers?.get("cf-cache-status") ?? "NONE");
-      if (!res.ok) {
-        const body = await res.text().catch(() => "");
-        throw new Error(`${res.status} ${body}`);
-      }
-      return await res.json();
-    } catch (err) {
-      diag.failures.push(`${path} ${oneLine(String(err.message))}`);
-      if (attempt >= MAX_ATTEMPTS || diag.retriesLeft <= 0) throw err;
-      diag.retriesLeft -= 1;
+  try {
+    const res = await fetch(BASE + path, {
+      headers: { Accept: "application/json" },
+      cf: {
+        cacheEverything: true,
+        cacheTtlByStatus: { "200-299": CACHE_TTL_SECONDS, "300-599": 0 },
+      },
+    });
+    diag.cacheStatuses.push(res.headers?.get("cf-cache-status") ?? "NONE");
+    if (!res.ok) {
+      const body = await res.text().catch(() => "");
+      throw new Error(`${res.status} ${body}`);
     }
+    return await res.json();
+  } catch (err) {
+    diag.failures.push(`${path} ${oneLine(String(err.message))}`);
+    throw err;
   }
 }
 
@@ -147,12 +164,13 @@ const CORS = { "Access-Control-Allow-Origin": "*" };
 
 export default {
   async fetch() {
-    const diag = { cacheStatuses: [], failures: [], retriesLeft: RETRY_BUDGET };
+    const diag = { cacheStatuses: [], failures: [] };
+    const limit = createLimiter(MAX_PARALLEL);
     const results = await Promise.allSettled(
       LEAGUES.map(async ([id, name]) => {
         const [matchups, markets] = await Promise.all([
-          getJson(`/leagues/${id}/matchups`, diag),
-          getJson(`/leagues/${id}/markets/straight`, diag),
+          limit(() => getJson(`/leagues/${id}/matchups`, diag)),
+          limit(() => getJson(`/leagues/${id}/markets/straight`, diag)),
         ]);
         return { name, matches: buildMatches(matchups, markets) };
       }),
