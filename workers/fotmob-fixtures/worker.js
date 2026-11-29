@@ -1,6 +1,6 @@
 // Cloudflare Worker: proxies FotMob's public API for the FotMob Companion.
 //   ?date=YYYYMMDD  -> the day's fixtures and live scores
-//   ?matchId=123    -> match details
+// (match details come from the fotmob-details Worker.)
 // FotMob does not send CORS headers, so the page cannot call it directly.
 
 // Cache rule shared by every Worker on this site: cache the upstream response
@@ -12,7 +12,6 @@ export default {
   async fetch(request) {
     const url = new URL(request.url);
     const date = url.searchParams.get("date");
-    const matchId = url.searchParams.get("matchId");
 
     // Enable CORS headers
     const corsHeaders = {
@@ -26,28 +25,30 @@ export default {
     }
 
     try {
-      let targetUrl = "";
-
-      if (date) {
-        // Schedule / Live score list endpoint
-        targetUrl = `https://www.fotmob.com/api/data/matches?date=${date}`;
-      } else if (matchId) {
-        // Telemetry / Match details endpoint
-        targetUrl = `https://www.fotmob.com/api/matchDetails?matchId=${matchId}`;
-      } else {
-        return new Response(JSON.stringify({ error: "Missing parameters" }), {
+      if (!date) {
+        return new Response(JSON.stringify({ error: "Missing date parameter" }), {
           status: 400,
           headers: corsHeaders,
         });
       }
 
-      const response = await fetch(targetUrl, {
+      // Schedule / Live score list endpoint
+      const response = await fetch(`https://www.fotmob.com/api/data/matches?date=${date}`, {
         headers: { "User-Agent": "Mozilla/5.0" },
         cf: {
           cacheEverything: true,
           cacheTtlByStatus: { "200-299": CACHE_TTL_SECONDS, "300-599": 0 },
         },
       });
+
+      // Pass FotMob's errors through (uncached) instead of calling them a success.
+      if (!response.ok) {
+        return new Response(
+          JSON.stringify({ error: `FotMob returned status ${response.status}` }),
+          { status: response.status, headers: corsHeaders },
+        );
+      }
+
       const data = await response.json();
 
       return new Response(JSON.stringify(data), {

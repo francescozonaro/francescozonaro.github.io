@@ -103,38 +103,18 @@ const CACHE_TTL_SECONDS = 30;
 const oneLine = (text) => text.replace(/[^\x20-\x7e]/g, "?").slice(0, 80);
 
 // Pinnacle's guest API now and then refuses a call with 401 "No authorization
-// token provided", more often when many calls arrive at once. A refused call
-// keeps being refused for a few seconds (measured 1 to 7 s), so retrying it
-// right away does not help: the page asks again ~10 s later instead, and by
-// then the cache holds every league that worked. To avoid bursts, never have
-// more than MAX_PARALLEL calls in flight.
-const MAX_PARALLEL = 4;
+// token provided". A refused call keeps being refused for a few seconds
+// (measured 1 to 7 s), so retrying it right away does not help: the page asks
+// again ~10 s later instead, and by then the cache holds every league that worked.
 
-function createLimiter(max) {
-  let active = 0;
-  const waiting = [];
-  const next = () => {
-    if (active >= max || waiting.length === 0) return;
-    active += 1;
-    const { task, resolve, reject } = waiting.shift();
-    task()
-      .then(resolve, reject)
-      .finally(() => {
-        active -= 1;
-        next();
-      });
-  };
-  return (task) =>
-    new Promise((resolve, reject) => {
-      waiting.push({ task, resolve, reject });
-      next();
-    });
-}
+// A hung Pinnacle call must not hang the whole answer.
+const FETCH_TIMEOUT_MS = 8000;
 
 async function getJson(path, diag) {
   try {
     const res = await fetch(BASE + path, {
       headers: { Accept: "application/json" },
+      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
       cf: {
         cacheEverything: true,
         cacheTtlByStatus: { "200-299": CACHE_TTL_SECONDS, "300-599": 0 },
@@ -165,12 +145,11 @@ const CORS = { "Access-Control-Allow-Origin": "*" };
 export default {
   async fetch() {
     const diag = { cacheStatuses: [], failures: [] };
-    const limit = createLimiter(MAX_PARALLEL);
-    const results = await Promise.allSettled(
+        const results = await Promise.allSettled(
       LEAGUES.map(async ([id, name]) => {
         const [matchups, markets] = await Promise.all([
-          limit(() => getJson(`/leagues/${id}/matchups`, diag)),
-          limit(() => getJson(`/leagues/${id}/markets/straight`, diag)),
+          getJson(`/leagues/${id}/matchups`, diag),
+          getJson(`/leagues/${id}/markets/straight`, diag),
         ]);
         return { name, matches: buildMatches(matchups, markets) };
       }),
@@ -206,7 +185,10 @@ export default {
       headers: {
         ...CORS,
         "Content-Type": "application/json",
-        "Cache-Control": `public, max-age=${CACHE_TTL_SECONDS}`,
+        // an answer with leagues missing must not be reused for 30 s
+        "Cache-Control": failedLeagues.length
+          ? "no-store"
+          : `public, max-age=${CACHE_TTL_SECONDS}`,
         // Diagnostic: how the upstream calls were served, e.g. "HIT=30".
         "X-Upstream-Cache": summarize(diag.cacheStatuses),
         "X-Upstream-Failures": diag.failures.length ? diag.failures.join(" | ") : "none",

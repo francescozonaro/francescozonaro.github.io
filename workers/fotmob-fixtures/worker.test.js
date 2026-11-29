@@ -38,13 +38,22 @@ describe("fotmob-fixtures worker", () => {
     expect(await res.json()).toEqual({ leagues: [] });
   });
 
-  it("fetches match details for ?matchId", async () => {
-    const fetchMock = vi.fn(ok({}));
+  it("has no ?matchId mode any more: match details come from fotmob-details", async () => {
+    const fetchMock = vi.fn();
     vi.stubGlobal("fetch", fetchMock);
-    await call("?matchId=5840289");
-    expect(fetchMock.mock.calls[0][0]).toBe(
-      "https://www.fotmob.com/api/matchDetails?matchId=5840289",
+    const res = await call("?matchId=5840289");
+    expect(res.status).toBe(400);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("passes FotMob's error status through, uncached, instead of calling it a success", async () => {
+    vi.stubGlobal("fetch", () =>
+      Promise.resolve({ ok: false, status: 403, json: async () => ({ blocked: true }) }),
     );
+    const res = await call("?date=20261129");
+    expect(res.status).toBe(403);
+    expect(await res.json()).toEqual({ error: "FotMob returned status 403" });
+    expect(res.headers.get("Cache-Control")).toBeNull();
   });
 
   it("answers 500 with the error message when FotMob fails", async () => {

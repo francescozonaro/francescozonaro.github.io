@@ -240,20 +240,6 @@ describe("X-Upstream-Failures diagnostic", () => {
     );
   });
 
-  it("never has more than 4 Pinnacle calls in flight at once", async () => {
-    let inFlight = 0;
-    let peak = 0;
-    vi.stubGlobal("fetch", async () => {
-      inFlight += 1;
-      peak = Math.max(peak, inFlight);
-      await new Promise((r) => setTimeout(r, 5));
-      inFlight -= 1;
-      return { ok: true, headers: new Headers(), json: async () => [] };
-    });
-    await worker.fetch();
-    expect(peak).toBe(4);
-  });
-
   it("does not retry a refused call: Pinnacle keeps refusing it for seconds", async () => {
     const fetchMock = vi.fn(() =>
       Promise.resolve({
@@ -266,5 +252,34 @@ describe("X-Upstream-Failures diagnostic", () => {
     vi.stubGlobal("fetch", fetchMock);
     await worker.fetch();
     expect(fetchMock).toHaveBeenCalledTimes(30); // one try per call
+  });
+});
+
+describe("timeout and partial answers", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  const fine = () =>
+    Promise.resolve({ ok: true, headers: new Headers(), json: async () => [] });
+
+  it("gives every Pinnacle call an abort signal so a hung call cannot hang the answer", async () => {
+    const fetchMock = vi.fn(fine);
+    vi.stubGlobal("fetch", fetchMock);
+    await worker.fetch();
+    expect(fetchMock.mock.calls).toHaveLength(30);
+    for (const [, init] of fetchMock.mock.calls) {
+      expect(init.signal).toBeInstanceOf(AbortSignal);
+    }
+  });
+
+  it("lets clients cache a complete answer but not one with leagues missing", async () => {
+    vi.stubGlobal("fetch", fine);
+    expect((await worker.fetch()).headers.get("Cache-Control")).toBe("public, max-age=30");
+
+    vi.stubGlobal("fetch", (url) =>
+      String(url).includes("/leagues/2436/") ? Promise.reject(new Error("down")) : fine(),
+    );
+    const partial = await worker.fetch();
+    expect((await partial.json()).failedLeagues).toEqual(["Serie A"]);
+    expect(partial.headers.get("Cache-Control")).toBe("no-store");
   });
 });
