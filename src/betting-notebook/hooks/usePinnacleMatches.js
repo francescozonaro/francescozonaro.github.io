@@ -5,6 +5,7 @@ import { fetchPinnacleOdds } from "../api/pinnacleApi";
 export function usePinnacleMatches() {
   const [state, setState] = useState({
     leagues: [],
+    failedLeagues: [],
     loading: true,
     failed: false,
   });
@@ -13,12 +14,18 @@ export function usePinnacleMatches() {
     const controller = new AbortController();
     fetchPinnacleOdds(controller.signal)
       .then((data) =>
-        setState({ leagues: data.leagues, loading: false, failed: false }),
+        setState({
+          leagues: data.leagues,
+          // an older deployed Worker doesn't send this field yet
+          failedLeagues: data.failedLeagues ?? [],
+          loading: false,
+          failed: false,
+        }),
       )
       .catch((err) => {
         if (controller.signal.aborted) return;
         console.error(err);
-        setState({ leagues: [], loading: false, failed: true });
+        setState({ leagues: [], failedLeagues: [], loading: false, failed: true });
       });
     return () => controller.abort();
   }, []);

@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useMemo, useState } from "react";
-import { HiXMark } from "react-icons/hi2";
+import { HiExclamationTriangle, HiXMark } from "react-icons/hi2";
 import PageHeader from "../components/PageHeader";
 import { SearchInput } from "../components/SearchInput";
 import { DateNavigator } from "../components/DateNavigator";
@@ -51,7 +51,12 @@ function OddButton({ odd, selected, onClick, label }) {
       } ${
         missing
           ? "text-primary/20 cursor-default"
-          : `cursor-pointer ${selected ? "accentButton" : "defaultButton"}`
+          : `cursor-pointer ${
+              selected
+                ? "accentButton"
+                : // solid fill + accent border so the hovered odd stands out on its own
+                  "defaultButton hover:!bg-opacity-100 hover:border-secondary/60"
+            }`
       }`}
     >
       {label && <span className="text-primary/50">{label}</span>}
@@ -104,7 +109,7 @@ export default function BettingNotebook() {
   const [collapsedGroups, setCollapsedGroups] = useState({});
   const [slipCollapsed, setSlipCollapsed] = useState(false);
 
-  const { leagues, loading, failed } = usePinnacleMatches();
+  const { leagues, failedLeagues, loading, failed } = usePinnacleMatches();
 
   useEffect(() => {
     try {
@@ -202,7 +207,38 @@ export default function BettingNotebook() {
           onChange={setSearchQuery}
           placeholder="Search teams or leagues..."
         />
-        <DateNavigator date={selectedDate} onChange={setSelectedDate} />
+        <div className="flex items-center gap-2 [&>*:first-child]:flex-1 sm:[&>*:first-child]:flex-none">
+          <DateNavigator date={selectedDate} onChange={setSelectedDate} />
+          {failedLeagues.length > 0 && (
+            // Red icon beside the date picker; the list shows on hover or focus.
+            <div className="group relative flex-shrink-0">
+              <button
+                type="button"
+                aria-label={`Couldn't load: ${failedLeagues.join(", ")}`}
+                className="flex h-[30px] w-[30px] cursor-help items-center justify-center rounded-md border border-red-500/40 bg-red-500/10 text-red-500"
+              >
+                <HiExclamationTriangle className="h-4 w-4" />
+              </button>
+              <div
+                role="tooltip"
+                className="absolute right-0 top-full z-30 mt-2 hidden w-60 rounded-md border border-background-dark bg-background p-3 text-[11px] shadow-lg group-hover:block group-focus-within:block"
+              >
+                <p className="font-semibold">
+                  Couldn't load {failedLeagues.length}{" "}
+                  {failedLeagues.length === 1 ? "league" : "leagues"}
+                </p>
+                <ul className="mt-1.5 max-h-48 list-disc space-y-0.5 overflow-y-auto pl-4 text-primary/70">
+                  {failedLeagues.map((name) => (
+                    <li key={name}>{name}</li>
+                  ))}
+                </ul>
+                <p className="mt-2 text-primary/50">
+                  Matches may be missing. Reload to try again.
+                </p>
+              </div>
+            </div>
+          )}
+        </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-[1fr_18rem] gap-4 mt-4 flex-1 min-h-0">
@@ -251,7 +287,7 @@ export default function BettingNotebook() {
                       {league.matches.map((match) => (
                         <div
                           key={match.id}
-                          className={`flex flex-col gap-3 xl:gap-0 ${ROW_GRID} px-3 py-2 hover:bg-background-darker transition-colors`}
+                          className={`flex flex-col gap-3 xl:gap-0 ${ROW_GRID} px-3 py-2`}
                         >
                           <div className="min-w-0 flex items-baseline justify-between gap-2 xl:block xl:pr-2">
                             <p className="text-xs font-semibold xl:truncate">
