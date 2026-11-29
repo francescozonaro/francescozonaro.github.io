@@ -98,35 +98,40 @@ export function buildMatches(matchups, markets) {
 const CACHE_TTL_SECONDS = 30;
 
 // `diag` collects what happened to each upstream call, so the response can say
-// whether the cache works and why a call failed: `cacheStatuses` holds
-// Cloudflare's cf-cache-status (HIT, MISS, ...), `failures` one line per failure.
+// whether the cache works and why calls failed: `cacheStatuses` holds
+// Cloudflare's cf-cache-status (HIT, MISS, ...), `failures` one line per failed
+// attempt (including ones a retry later fixed), `retriesLeft` the retry budget.
 const oneLine = (text) => text.replace(/[^\x20-\x7e]/g, "?").slice(0, 80);
 
+// Pinnacle's guest API now and then answers a call with 401 "No authorization
+// token provided" (about 3% of calls from Cloudflare) that works a moment
+// later, so a failed call is retried, up to MAX_ATTEMPTS tries per call. The
+// retry budget is shared by all 30 calls to stay under Workers' 50-subrequests-
+// per-request limit even if Pinnacle is down.
+const MAX_ATTEMPTS = 3;
+const RETRY_BUDGET = 10;
+
 async function getJson(path, diag) {
-  let res;
-  try {
-    res = await fetch(BASE + path, {
-      headers: { Accept: "application/json" },
-      cf: {
-        cacheEverything: true,
-        cacheTtlByStatus: { "200-299": CACHE_TTL_SECONDS, "300-599": 0 },
-      },
-    });
-  } catch (err) {
-    diag.failures.push(`${path} threw ${oneLine(String(err.message))}`);
-    throw err;
-  }
-  diag.cacheStatuses.push(res.headers?.get("cf-cache-status") ?? "NONE");
-  if (!res.ok) {
-    const body = await res.text().catch(() => "");
-    diag.failures.push(`${path} ${res.status} ${oneLine(body)}`);
-    throw new Error(`Pinnacle ${path} failed: ${res.status}`);
-  }
-  try {
-    return await res.json();
-  } catch (err) {
-    diag.failures.push(`${path} bad JSON`);
-    throw err;
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      const res = await fetch(BASE + path, {
+        headers: { Accept: "application/json" },
+        cf: {
+          cacheEverything: true,
+          cacheTtlByStatus: { "200-299": CACHE_TTL_SECONDS, "300-599": 0 },
+        },
+      });
+      diag.cacheStatuses.push(res.headers?.get("cf-cache-status") ?? "NONE");
+      if (!res.ok) {
+        const body = await res.text().catch(() => "");
+        throw new Error(`${res.status} ${body}`);
+      }
+      return await res.json();
+    } catch (err) {
+      diag.failures.push(`${path} ${oneLine(String(err.message))}`);
+      if (attempt >= MAX_ATTEMPTS || diag.retriesLeft <= 0) throw err;
+      diag.retriesLeft -= 1;
+    }
   }
 }
 
@@ -142,7 +147,7 @@ const CORS = { "Access-Control-Allow-Origin": "*" };
 
 export default {
   async fetch() {
-    const diag = { cacheStatuses: [], failures: [] };
+    const diag = { cacheStatuses: [], failures: [], retriesLeft: RETRY_BUDGET };
     const results = await Promise.allSettled(
       LEAGUES.map(async ([id, name]) => {
         const [matchups, markets] = await Promise.all([
