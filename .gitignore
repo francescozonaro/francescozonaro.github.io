@@ -22,9 +22,9 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
-*.md
 
-# Claude
+# Claude (CLAUDE.md holds private working rules and stays out of the public repo)
+CLAUDE.md
 .claude
 # Wrangler scratch files
 .wrangler

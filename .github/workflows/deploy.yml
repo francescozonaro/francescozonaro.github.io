@@ -5,6 +5,12 @@ on:
     branches:
       - main
 
+# One site deploy at a time, in push order, so a slower older run cannot
+# publish after a newer one.
+concurrency:
+  group: deploy-site
+  cancel-in-progress: false
+
 jobs:
   build:
     name: Build

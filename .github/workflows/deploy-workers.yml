@@ -11,6 +11,12 @@ on:
       - "workers/**"
   workflow_dispatch:
 
+# One Workers deploy at a time, in push order: otherwise a slower older run
+# could overwrite a newer Worker and leave Cloudflare behind main.
+concurrency:
+  group: deploy-workers
+  cancel-in-progress: false
+
 jobs:
   deploy:
     name: Deploy Cloudflare Workers
