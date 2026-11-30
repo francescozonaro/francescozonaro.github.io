@@ -1,3 +1,5 @@
+import { signFotmob } from "../fotmob-sign.js";
+
 // Cloudflare Worker: proxies FotMob's public API for the FotMob Companion.
 //   ?date=YYYYMMDD  -> the day's fixtures and live scores
 // (match details come from the fotmob-details Worker.)
@@ -33,8 +35,9 @@ export default {
       }
 
       // Schedule / Live score list endpoint
-      const response = await fetch(`https://www.fotmob.com/api/data/matches?date=${date}`, {
-        headers: { "User-Agent": "Mozilla/5.0" },
+      const path = `/api/data/matches?date=${date}`;
+      const response = await fetch(`https://www.fotmob.com${path}`, {
+        headers: { "User-Agent": "Mozilla/5.0", "x-mas": signFotmob(path) },
         cf: {
           cacheEverything: true,
           cacheTtlByStatus: { "200-299": CACHE_TTL_SECONDS, "300-599": 0 },

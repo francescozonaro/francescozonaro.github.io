@@ -1,3 +1,5 @@
+import { signFotmob } from "../fotmob-sign.js";
+
 // Cloudflare Worker: proxies FotMob's match details for the FotMob Companion.
 //   ?matchId=123 -> the match's details (shotmap, events, ...)
 // FotMob does not send CORS headers, so the page cannot call it directly.
@@ -26,7 +28,8 @@ export default {
     // CACHE_TTL_SECONDS, so calls inside one window share a URL (and hit the
     // edge cache) while the next window still skips FotMob's own cache.
     const stamp = Math.floor(Date.now() / (CACHE_TTL_SECONDS * 1000));
-    const fotmobUrl = `https://www.fotmob.com/api/data/matchDetails?matchId=${matchId}&_t=${stamp}`;
+    const path = `/api/data/matchDetails?matchId=${matchId}&_t=${stamp}`;
+    const fotmobUrl = `https://www.fotmob.com${path}`;
 
     try {
       const response = await fetch(fotmobUrl, {
@@ -36,6 +39,7 @@ export default {
           Accept: "application/json, text/plain, */*",
           "Cache-Control": "no-cache",
           Referer: "https://www.fotmob.com/",
+          "x-mas": signFotmob(path),
         },
         cf: {
           cacheEverything: true,
