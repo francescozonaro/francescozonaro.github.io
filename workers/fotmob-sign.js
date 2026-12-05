@@ -3,16 +3,44 @@
 // upper-case MD5 of JSON(body) + a fixed secret, and `url` must be the exact
 // path+query being requested. `foo`, `buildTime` and the secret come from their
 // web bundle (_next/static/chunks/pages/_app-*.js, search "x-mas").
-// shortcut: these values are pinned to one FotMob build; if calls 401 again,
-// copy the new ones from that file.
+// The pinned values below are only a starting point: fotmobFetch re-reads them
+// from the live bundle whenever FotMob answers 401, so new builds heal themselves.
 import { createHash } from "node:crypto";
 
-const BUILD = "production:66e53892bcbf0e219c73b9d2fc3055bd94578da8";
-const BUILD_TIME = "1796041337414";
-const SECRET = "3a608811d55c0fbb5b5c6e4f327660e63065581579558922c41a146ac77f2c0d";
+const PINNED = {
+  foo: "production:edf0a35fc44505537e6c0141bc19582a03ffb240",
+  buildTime: "1796391363542",
+  secret: "b0373f4d0743707732472d658ccc12ff7577eca80b90710e21b9b814883c99ea",
+};
+let params = PINNED; // lives as long as the Worker isolate
 
-export function signFotmob(pathAndQuery) {
-  const body = { url: pathAndQuery, code: Date.now(), foo: BUILD, buildTime: BUILD_TIME };
-  const signature = createHash("md5").update(JSON.stringify(body) + SECRET).digest("hex").toUpperCase();
+export function signFotmob(pathAndQuery, { foo, buildTime, secret } = params) {
+  const body = { url: pathAndQuery, code: Date.now(), foo, buildTime };
+  const signature = createHash("md5").update(JSON.stringify(body) + secret).digest("hex").toUpperCase();
   return btoa(JSON.stringify({ body, signature }));
+}
+
+// Scrapes the current foo/buildTime/secret out of FotMob's web bundle.
+export async function loadFotmobParams() {
+  const home = await (await fetch("https://www.fotmob.com/", { headers: { "User-Agent": "Mozilla/5.0" } })).text();
+  const chunk = home.match(/_next\/static\/chunks\/pages\/_app-[^"]+\.js/)?.[0];
+  if (!chunk) throw new Error("FotMob _app bundle not found");
+  const js = await (await fetch(`https://www.fotmob.com/${chunk}`)).text();
+  const [, foo, buildTime] = js.match(/foo:"([^"]+)",buildTime:"(\d+)"/) ?? [];
+  const [, secret] = js.match(/\$\{JSON\.stringify\(\w+\)\}([0-9a-f]{64})/) ?? [];
+  if (!foo || !buildTime || !secret) throw new Error("FotMob signing values not found in bundle");
+  return { foo, buildTime, secret };
+}
+
+// fetch() against FotMob with a signed x-mas header; on 401, refresh the values once and retry.
+export async function fotmobFetch(path, init = {}) {
+  const call = () =>
+    fetch(`https://www.fotmob.com${path}`, {
+      ...init,
+      headers: { ...init.headers, "x-mas": signFotmob(path) },
+    });
+  const response = await call();
+  if (response.status !== 401) return response;
+  params = await loadFotmobParams();
+  return call();
 }

@@ -1,4 +1,4 @@
-import { signFotmob } from "../fotmob-sign.js";
+import { fotmobFetch } from "../fotmob-sign.js";
 
 // Cloudflare Worker: proxies FotMob's match details for the FotMob Companion.
 //   ?matchId=123 -> the match's details (shotmap, events, ...)
@@ -29,17 +29,15 @@ export default {
     // edge cache) while the next window still skips FotMob's own cache.
     const stamp = Math.floor(Date.now() / (CACHE_TTL_SECONDS * 1000));
     const path = `/api/data/matchDetails?matchId=${matchId}&_t=${stamp}`;
-    const fotmobUrl = `https://www.fotmob.com${path}`;
 
     try {
-      const response = await fetch(fotmobUrl, {
+      const response = await fotmobFetch(path, {
         headers: {
           "User-Agent":
             "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
           Accept: "application/json, text/plain, */*",
           "Cache-Control": "no-cache",
           Referer: "https://www.fotmob.com/",
-          "x-mas": signFotmob(path),
         },
         cf: {
           cacheEverything: true,
