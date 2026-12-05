@@ -12,8 +12,8 @@ import { useMatchDetails } from "./hooks/useMatchDetails";
 import { getLocalDateString } from "../utils/date";
 import { isFavoriteMatch } from "./utils/favorites";
 
-export default function FotmobCompanion() {
-  usePageIcon(getAppIcon("fotmob-companion"));
+export default function FootballCompanion() {
+  usePageIcon(getAppIcon("football-companion"));
 
   const todayStr = getLocalDateString();
   const [selectedDate, setSelectedDate] = useState(todayStr);
@@ -38,7 +38,7 @@ export default function FotmobCompanion() {
   return (
     <div className="w-[80%] mx-auto font-sans pt-4 pb-6 flex flex-col">
       <PageHeader className="mb-16">
-        <span>FotMob Siphon</span>
+        <span>Football Companion</span>
       </PageHeader>
 
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 flex-shrink-0">

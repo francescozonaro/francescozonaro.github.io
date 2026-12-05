@@ -1,7 +1,7 @@
 import {
   SERVERLESS_FIXTURES_WORKER_URL,
   SERVERLESS_DETAILS_WORKER_URL,
-} from "../fotmob-companion/api/fotmobApi";
+} from "../football-companion/api/fotmobApi";
 import { PINNACLE_WORKER_URL } from "../betting-notebook/api/pinnacleApi";
 import { getLocalDateString } from "../utils/date";
 
@@ -11,13 +11,13 @@ import { getLocalDateString } from "../utils/date";
 export const WORKERS = [
   {
     name: "fotmob-fixtures",
-    usedBy: "FotMob Companion",
+    usedBy: "Football Companion",
     ping: () =>
       `${SERVERLESS_FIXTURES_WORKER_URL}?date=${getLocalDateString().replace(/-/g, "")}`,
   },
   {
     name: "fotmob-details",
-    usedBy: "FotMob Companion",
+    usedBy: "Football Companion",
     // A finished match; swap the id if FotMob ever stops serving it.
     ping: () => `${SERVERLESS_DETAILS_WORKER_URL}?matchId=5840289`,
   },

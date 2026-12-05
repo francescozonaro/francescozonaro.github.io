@@ -2,20 +2,20 @@ const DEFAULT_ICON = "/favicon.ico";
 const DEFAULT_APPLE_ICON = "/img/main/apple-touch-icon.png";
 
 const APP_ICONS = {
-  "fotmob-companion": {
-    title: "FotMob Companion",
-    icon: "/img/fotmob-companion/apple-touch-icon.png",
-    appleIcon: "/img/fotmob-companion/apple-touch-icon.png",
+  "football-companion": {
+    title: "Football Companion",
+    icon: "/img/football-companion/apple-touch-icon.png",
+    appleIcon: "/img/football-companion/apple-touch-icon.png",
   },
   "betting-notebook": {
     title: "Betting Notebook",
-    icon: "/img/fotmob-companion/apple-touch-icon.png",
-    appleIcon: "/img/fotmob-companion/apple-touch-icon.png",
+    icon: "/img/football-companion/apple-touch-icon.png",
+    appleIcon: "/img/football-companion/apple-touch-icon.png",
   },
   status: {
     title: "Status",
-    icon: "/img/fotmob-companion/apple-touch-icon.png",
-    appleIcon: "/img/fotmob-companion/apple-touch-icon.png",
+    icon: "/img/football-companion/apple-touch-icon.png",
+    appleIcon: "/img/football-companion/apple-touch-icon.png",
   },
 };
 

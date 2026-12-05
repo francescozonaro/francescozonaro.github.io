@@ -3,7 +3,7 @@ import ReactDOM from "react-dom/client";
 import "./index.css";
 import App from "./App";
 import StatsbombShowcase from "./statsbomb-showcase/StatsbombShowcase";
-import FotmobCompanion from "./fotmob-companion/FotmobCompanion";
+import FootballCompanion from "./football-companion/FootballCompanion";
 import BettingNotebook from "./betting-notebook/BettingNotebook";
 import Status from "./status/Status";
 
@@ -19,8 +19,8 @@ const router = createHashRouter([
     element: <StatsbombShowcase />,
   },
   {
-    path: "/fotmob-companion",
-    element: <FotmobCompanion />,
+    path: "/football-companion",
+    element: <FootballCompanion />,
   },
   {
     path: "/betting-notebook",

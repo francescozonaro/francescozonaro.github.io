@@ -1,6 +1,6 @@
 import { readJsonObject } from "../../utils/storage";
 
-const CACHE_KEY_PREFIX = "fotmob-companion:details:";
+const CACHE_KEY_PREFIX = "football-companion:details:";
 const MAX_CACHE_AGE_DAYS = 14;
 
 let pruned = false;

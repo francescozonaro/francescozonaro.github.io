@@ -1,6 +1,6 @@
 import { fotmobFetch } from "../fotmob-sign.js";
 
-// Cloudflare Worker: proxies FotMob's match details for the FotMob Companion.
+// Cloudflare Worker: proxies FotMob's match details for the Football Companion.
 //   ?matchId=123 -> the match's details (shotmap, events, ...)
 // FotMob does not send CORS headers, so the page cannot call it directly.
 

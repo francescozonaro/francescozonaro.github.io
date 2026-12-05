@@ -1,6 +1,6 @@
 import { fotmobFetch } from "../fotmob-sign.js";
 
-// Cloudflare Worker: proxies FotMob's public API for the FotMob Companion.
+// Cloudflare Worker: proxies FotMob's public API for the Football Companion.
 //   ?date=YYYYMMDD  -> the day's fixtures and live scores
 // (match details come from the fotmob-details Worker.)
 // FotMob does not send CORS headers, so the page cannot call it directly.

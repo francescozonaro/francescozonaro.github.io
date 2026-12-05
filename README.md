@@ -6,7 +6,7 @@ the tools.
 
 | Page | Route | What it does |
 |---|---|---|
-| FotMob Companion | `/#/fotmob-companion` | Daily matches, live scores and goal stats from FotMob |
+| Football Companion | `/#/football-companion` | Daily matches, live scores and goal stats from FotMob |
 | Betting Notebook | `/#/betting-notebook` | Pinnacle odds per match (1X2, DNB, GG/NG, O/U 2.5) and a bet slip |
 | Status | `/#/status` | Pings every Worker: green or red, status code, latency, last time it answered |
 
@@ -39,8 +39,8 @@ Never edit a Worker in the Cloudflare dashboard: the repo is the source of truth
 | Worker | URL | Used by |
 |---|---|---|
 | `pinnacle-odds` | `pinnacle-odds.turtleunderablanket.workers.dev` | Betting Notebook |
-| `fotmob-fixtures` | `fotmob-fixtures.turtleunderablanket.workers.dev?date=YYYYMMDD` | FotMob Companion |
-| `fotmob-details` | `fotmob-details.turtleunderablanket.workers.dev?matchId=123` | FotMob Companion |
+| `fotmob-fixtures` | `fotmob-fixtures.turtleunderablanket.workers.dev?date=YYYYMMDD` | Football Companion |
+| `fotmob-details` | `fotmob-details.turtleunderablanket.workers.dev?matchId=123` | Football Companion |
 
 FotMob and Pinnacle send no CORS headers (and Pinnacle rejects calls that carry a browser `Origin`), so the page cannot call them directly; the Workers do it server-side. Both are unofficial endpoints and can change without notice.
 
