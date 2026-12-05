@@ -50,5 +50,6 @@ export function useMatchesForDate(dateStr) {
     // Hide matches loaded for another date if this date's fetch failed.
     matches: loaded.dateStr === dateStr ? loaded.matches : NO_MATCHES,
     failed: failedDate === dateStr,
+    loading: loaded.dateStr !== dateStr && failedDate !== dateStr,
   };
 }

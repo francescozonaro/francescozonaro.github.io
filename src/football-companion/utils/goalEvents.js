@@ -1,6 +1,6 @@
 const PITCH_LENGTH_M = 105;
 const PITCH_WIDTH_M = 68;
-const LONG_RANGE_THRESHOLD_M = 20;
+const LONG_RANGE_THRESHOLD_M = 25;
 const DELTA_THRESHOLD = 0.4;
 const GREAT_FINISH_MAX_XG = 0.06;
 
@@ -57,9 +57,10 @@ function getShotTelemetry(shot) {
   const xgot =
     typeof shot.expectedGoalsOnTarget === "number" ? shot.expectedGoalsOnTarget : null;
   const delta = xg !== null && xgot !== null ? xgot - xg : null;
+  const isLongRange = isOwnGoal ? false : distance >= LONG_RANGE_THRESHOLD_M;
 
   return {
-    isLongRange: isOwnGoal ? false : distance >= LONG_RANGE_THRESHOLD_M,
+    isLongRange,
     isPenalty,
     distance,
     x,
@@ -67,13 +68,15 @@ function getShotTelemetry(shot) {
     xg,
     xgot,
     delta,
+    // Long-range goals always count, whatever the xG numbers say.
     isGreatFinish:
-      !isOwnGoal &&
-      !isPenalty &&
-      delta !== null &&
-      delta >= DELTA_THRESHOLD &&
-      xg !== null &&
-      xg < GREAT_FINISH_MAX_XG,
+      isLongRange ||
+      (!isOwnGoal &&
+        !isPenalty &&
+        delta !== null &&
+        delta >= DELTA_THRESHOLD &&
+        xg !== null &&
+        xg < GREAT_FINISH_MAX_XG),
   };
 }
 

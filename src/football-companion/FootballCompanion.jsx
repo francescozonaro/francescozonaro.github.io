@@ -5,10 +5,13 @@ import { DateNavigator } from "../components/DateNavigator";
 import { usePageIcon } from "../hooks/usePageIcon";
 import { getAppIcon } from "../config/appIcons";
 import { FavoriteMatchesWidget } from "./components/FavoriteMatchesWidget";
-import { LongRangeGoalsWidget } from "./components/LongRangeGoalsWidget";
 import { ShotQualityWidget } from "./components/ShotQualityWidget";
+import { ComebacksWidget } from "./components/ComebacksWidget";
+import { EditorialPiecesWidget } from "./components/EditorialPiecesWidget";
 import { useMatchesForDate } from "./hooks/useMatchesForDate";
 import { useMatchDetails } from "./hooks/useMatchDetails";
+import { useHeldLoading } from "../hooks/useHeldLoading";
+import { useFootballNews } from "./hooks/useFootballNews";
 import { getLocalDateString } from "../utils/date";
 import { isFavoriteMatch } from "./utils/favorites";
 
@@ -19,10 +22,24 @@ export default function FootballCompanion() {
   const [selectedDate, setSelectedDate] = useState(todayStr);
   const [searchQuery, setSearchQuery] = useState("");
 
-  const { matches, failed } = useMatchesForDate(selectedDate);
+  const {
+    matches,
+    failed,
+    loading: matchesLoading,
+  } = useMatchesForDate(selectedDate);
 
-  const favoriteMatches = useMemo(() => matches.filter(isFavoriteMatch), [matches]);
-  const matchDetailsMap = useMatchDetails(favoriteMatches, selectedDate);
+  const favoriteMatches = useMemo(
+    () => matches.filter(isFavoriteMatch),
+    [matches],
+  );
+  const {
+    detailsMap: matchDetailsMap,
+    summaryMap,
+    loading: detailsLoading,
+  } = useMatchDetails(favoriteMatches, selectedDate);
+  const { stories, loading: storiesLoading } = useFootballNews();
+  const newsLoading = useHeldLoading(storiesLoading);
+  const cardsLoading = useHeldLoading(matchesLoading || detailsLoading);
   let filteredMatches = favoriteMatches;
 
   if (searchQuery.trim() !== "") {
@@ -58,17 +75,23 @@ export default function FootballCompanion() {
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mt-4 items-start">
         <div className="space-y-3">
-          <FavoriteMatchesWidget matches={matches} />
-          <LongRangeGoalsWidget
-            matches={filteredMatches}
-            matchDetailsMap={matchDetailsMap}
-          />
+          <FavoriteMatchesWidget matches={matches} loading={cardsLoading} />
+          {selectedDate === todayStr && (
+            <EditorialPiecesWidget stories={stories} loading={newsLoading} />
+          )}
         </div>
 
         <div className="space-y-3">
           <ShotQualityWidget
             matches={filteredMatches}
             matchDetailsMap={matchDetailsMap}
+            loading={cardsLoading}
+          />
+          <ComebacksWidget
+            matches={filteredMatches}
+            matchDetailsMap={matchDetailsMap}
+            summaryMap={summaryMap}
+            loading={cardsLoading}
           />
         </div>
       </div>

@@ -3,7 +3,11 @@ import { ListCard } from "../../components/ListCard";
 import { LinkRow } from "../../components/LinkRow";
 import { getGoalSearchLinks } from "../utils/goalEvents";
 
-export function ShotQualityWidget({ matches = [], matchDetailsMap = {} }) {
+export function ShotQualityWidget({
+  matches = [],
+  matchDetailsMap = {},
+  loading = false,
+}) {
   const greatFinishes = useMemo(() => {
     const list = [];
 
@@ -34,10 +38,11 @@ export function ShotQualityWidget({ matches = [], matchDetailsMap = {} }) {
 
   return (
     <ListCard
-      title="Shot Quality"
+      title="Worth watching"
       count={greatFinishes.length}
-      emptyTitle="No standout finishes found for this date"
-      emptyHint="Goals where the finish beat the chance quality show up here"
+      loading={loading}
+      emptyTitle="No standout goals found for this date"
+      emptyHint="Great finishes and goals from 25m or more show up here"
     >
       {greatFinishes.map((g) => (
         <LinkRow key={g.id} links={g.links}>

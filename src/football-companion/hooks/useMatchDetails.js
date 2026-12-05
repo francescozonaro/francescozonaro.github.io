@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from "react";
 import { fetchMatchDetails } from "../api/fotmobApi";
 import { extractGoalEvents, isDetailsComplete } from "../utils/goalEvents";
+import { extractMatchSummary } from "../utils/matchInsights";
 import { afterDetails, shouldFetchDetails } from "../utils/detailsPolicy";
 import {
   getCachedDetails,
@@ -10,6 +11,7 @@ import {
 
 export function useMatchDetails(matches, dateStr) {
   const [detailsMap, setDetailsMap] = useState({});
+  const [summaryMap, setSummaryMap] = useState({});
   const lastScoreRef = useRef({});
   const matchesBeingFetchedRef = useRef(new Set());
   const hydratedMatchesRef = useRef(new Set());
@@ -27,6 +29,7 @@ export function useMatchDetails(matches, dateStr) {
       if (!cached) return;
 
       setDetailsMap((prev) => ({ ...prev, [match.id]: cached.goals }));
+      setSummaryMap((prev) => ({ ...prev, [match.id]: cached.summary }));
       if (cached.isComplete) {
         lastScoreRef.current[match.id] = cached.totalGoals;
       }
@@ -48,7 +51,9 @@ export function useMatchDetails(matches, dateStr) {
       fetchMatchDetails(match.id)
         .then((data) => {
           const goals = extractGoalEvents(data);
+          const summary = extractMatchSummary(data);
           setDetailsMap((prev) => ({ ...prev, [match.id]: goals }));
+          setSummaryMap((prev) => ({ ...prev, [match.id]: summary }));
 
           const complete = isDetailsComplete(
             goals,
@@ -63,6 +68,7 @@ export function useMatchDetails(matches, dateStr) {
           if (persist) {
             setCachedDetails(dateStr, match.id, {
               goals,
+              summary,
               totalGoals,
               isComplete: complete,
             });
@@ -70,6 +76,11 @@ export function useMatchDetails(matches, dateStr) {
         })
         .catch((err) => {
           console.error(err);
+          // Count the match as answered so its card stops loading.
+          setDetailsMap((prev) => ({
+            ...prev,
+            [match.id]: prev[match.id] ?? [],
+          }));
         })
         .finally(() => {
           matchesBeingFetchedRef.current.delete(match.id);
@@ -77,5 +88,10 @@ export function useMatchDetails(matches, dateStr) {
     });
   }, [matches, dateStr]);
 
-  return detailsMap;
+  // Matches with goals are looked up; the cards load until each has an answer.
+  const loading = matches.some(
+    (m) => m.home.score + m.away.score > 0 && !(m.id in detailsMap),
+  );
+
+  return { detailsMap, summaryMap, loading };
 }

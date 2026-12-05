@@ -2,6 +2,9 @@ import { readJsonObject } from "../../utils/storage";
 
 const CACHE_KEY_PREFIX = "football-companion:details:";
 const MAX_CACHE_AGE_DAYS = 14;
+// Goals are cached with their flags (isGreatFinish...) already computed, so
+// bump this whenever extraction changes to make old entries refetch.
+const CACHE_VERSION = 2;
 
 let pruned = false;
 
@@ -46,11 +49,12 @@ export function pruneOldCacheDays() {
 
 export function getCachedDetails(dateStr, matchId) {
   const dayCache = readDayCache(dateStr);
-  return dayCache[matchId] ?? null;
+  const entry = dayCache[matchId];
+  return entry?.version === CACHE_VERSION ? entry : null;
 }
 
-export function setCachedDetails(dateStr, matchId, { goals, totalGoals, isComplete }) {
+export function setCachedDetails(dateStr, matchId, { goals, summary, totalGoals, isComplete }) {
   const dayCache = readDayCache(dateStr);
-  dayCache[matchId] = { goals, totalGoals, isComplete, updatedAt: Date.now() };
+  dayCache[matchId] = { version: CACHE_VERSION, goals, summary, totalGoals, isComplete, updatedAt: Date.now() };
   writeDayCache(dateStr, dayCache);
 }

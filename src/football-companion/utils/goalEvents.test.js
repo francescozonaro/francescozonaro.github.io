@@ -88,13 +88,15 @@ describe("extractGoalEvents (shotmap)", () => {
     expect(goal.isGreatFinish).toBe(false);
   });
 
-  it("flags a goal from 20m or more as long range", () => {
+  it("flags a goal from 25m or more as long range", () => {
     const [near, far] = extractGoalEvents(
-      match([goalShot({ min: 1, x: 95 }), goalShot({ min: 2, x: 80 })]),
+      match([goalShot({ min: 1, x: 85 }), goalShot({ min: 2, x: 75 })]),
     );
     expect(near.isLongRange).toBe(false);
     expect(far.isLongRange).toBe(true);
-    expect(Math.round(far.distance)).toBe(25);
+    expect(Math.round(far.distance)).toBe(30);
+    expect(far.isGreatFinish).toBe(true);
+    expect(near.isGreatFinish).toBe(false);
   });
 
   it("flags a great finish only for a big xGOT-xG gap on a low xG shot", () => {
