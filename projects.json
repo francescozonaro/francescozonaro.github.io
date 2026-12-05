@@ -13,12 +13,12 @@
     },
     {
       "year": 2026,
-      "title": "FotMob Companion",
+      "title": "Football Companion",
       "description": "Daily football tracker powered by FotMob's public API, with automatic detection of key match events.",
       "links": [
         {
           "type": "link",
-          "url": "/#/fotmob-companion"
+          "url": "/#/football-companion"
         }
       ]
     },
