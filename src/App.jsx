@@ -6,21 +6,14 @@ import ThemeToggle from "./components/ThemeToggle";
 import { Crab } from "./components/Crab";
 
 function App() {
-  const [data, setData] = useState({ projects: [], reports: [] });
+  const [sections, setSections] = useState([]);
 
   useEffect(() => {
     fetch("/projects.json")
       .then((response) => response.json())
-      .then((data) => setData(data))
-      .catch((error) =>
-        console.error("Error fetching projects and reports:", error),
-      );
+      .then((data) => setSections(data.sections))
+      .catch((error) => console.error("Error fetching projects:", error));
   }, []);
-
-  // Newest first; the sort is stable, so same-year entries keep their order in the JSON.
-  const entries = [...data.projects, ...data.reports].sort(
-    (a, b) => b.year - a.year,
-  );
 
   const linkBtnClass =
     "smallEnlarge iconButton !px-2 sm:!px-3 font-semibold text-primary hover:text-secondary transition";
@@ -58,17 +51,22 @@ function App() {
           </div>
         </div>
 
-        <div className="mt-12 text-left border-b border-primary/20">
-          {entries.map((item) => (
-            <Entry key={item.title} item={item} />
-          ))}
-        </div>
+        {sections.map((section) => (
+          <div key={section.title} className="mt-8 text-left">
+            <h2 className="mb-3 text-sm font-bold">{section.title}</h2>
+            <div className="border-b border-primary/20">
+              {section.entries.map((item) => (
+                <Entry key={item.title} item={item} />
+              ))}
+            </div>
+          </div>
+        ))}
       </div>
     </div>
   );
 }
 
-// Year + name; the whole row links to the entry's first link (internal route, or PDF/site in a new tab).
+// Year (or a hyphen) + name; the whole row links to the entry's first link (internal route, or PDF/site in a new tab).
 function Entry({ item }) {
   const url = item.links[0].url;
   const cls =
@@ -76,7 +74,13 @@ function Entry({ item }) {
   const body = (
     <>
       <span className="w-12 flex-shrink-0 text-primary/50 transition-colors group-hover:text-secondary">
-        {item.year}
+        {item.year === "-" ? (
+          <span className="inline-block w-[4ch] text-center text-xl leading-none">
+            -
+          </span>
+        ) : (
+          item.year
+        )}
       </span>
       <span>{item.title}</span>
     </>
