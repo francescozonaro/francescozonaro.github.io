@@ -411,6 +411,69 @@ function StatsbombShowcase() {
           </a>
         </div>
       </div>
+
+      <div className="section-wrapper">
+        <div className="visual-title">Team Shot Profile</div>
+        <div className="visual-description">
+          A shot profile summarises how a team creates and takes its chances
+          over a season, always set against the league average, so it describes
+          style rather than quality alone. The five cards at the top are about
+          goals: goals per game, average goal distance, xG per goal, and the
+          share of goals from counter-attacks and from set pieces (corners and
+          free kicks). The four panels below are about shots: how each move
+          started, a map of every shot (size is xG, filled markers are goals),
+          and where the shots were taken (outside the box, in the penalty area
+          or in the six-yard box) compared with the league, first by number of
+          shots and then by xG. Purple means more than the league and sand
+          fewer, on the same scale for every team, so profiles can be compared
+          directly. Penalties are excluded. The examples are from the 2015/16
+          Premier League.
+        </div>
+        <div className="visual-description mt-4">
+          Leicester, the champions, scored 1.50 goals per game against a league
+          average of 1.20, from closer range and with an above-average share
+          from counter-attacks (10.5% against 7.4%), although their shot
+          locations are only moderately more central than the league's. Arsenal
+          are the most central of the three: 13.4 points fewer shots from
+          outside the box and 11.6 more from the penalty area, with few goals
+          from counter-attacks. West Brom scored only 0.82 per game, but 45.2%
+          of their goals came from set pieces, and a large part of their chance
+          quality (+15.8 points) came from the six-yard box.
+        </div>
+
+        <div className="visual-previews">
+          <a
+            href="img/statsbomb-showcase/shotProfileLeicester.png"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <img
+              src="img/statsbomb-showcase/shotProfileLeicester.png"
+              alt="Leicester City shot profile, 2015/16"
+            />
+          </a>
+          <a
+            href="img/statsbomb-showcase/shotProfileArsenal.png"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <img
+              src="img/statsbomb-showcase/shotProfileArsenal.png"
+              alt="Arsenal shot profile, 2015/16"
+            />
+          </a>
+          <a
+            href="img/statsbomb-showcase/shotProfileWestBrom.png"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <img
+              src="img/statsbomb-showcase/shotProfileWestBrom.png"
+              alt="West Bromwich Albion shot profile, 2015/16"
+            />
+          </a>
+        </div>
+      </div>
     </div>
   );
 }
