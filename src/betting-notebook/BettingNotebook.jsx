@@ -8,21 +8,8 @@ import { usePageIcon } from "../hooks/usePageIcon";
 import { useMediaQuery } from "../hooks/useMediaQuery";
 import { getAppIcon } from "../config/appIcons";
 import { getLocalDateString } from "../utils/date";
-import { readJsonObject } from "../utils/storage";
+import { currentPicks, loadPicks, STORAGE_KEY } from "./slip";
 import { usePinnacleMatches } from "./hooks/usePinnacleMatches";
-
-const STORAGE_KEY = "betting-notebook-slip";
-
-// Saved picks come back only if they are well formed and the match has not
-// started yet, so the slip never carries finished games or old totals.
-function loadPicks() {
-  const now = Date.now();
-  return Object.fromEntries(
-    Object.entries(readJsonObject(STORAGE_KEY)).filter(
-      ([, p]) => typeof p?.odd === "number" && new Date(p.startTime).getTime() > now,
-    ),
-  );
-}
 
 // One entry per odds column: `key` indexes match.odds, `short` is the column
 // header, `text` is how the selection reads in the slip.
@@ -158,14 +145,10 @@ export default function BettingNotebook() {
     });
   }
 
-  // Odds move: a pick shows the current price when the loaded odds have it,
-  // otherwise the price it was saved with.
-  const pickList = useMemo(() => {
-    const byId = new Map(leagues.flatMap((l) => l.matches).map((m) => [m.id, m]));
-    return Object.values(picks)
-      .map((p) => ({ ...p, odd: byId.get(p.matchId)?.odds[p.key] ?? p.odd }))
-      .sort((a, b) => (a.addedAt ?? 0) - (b.addedAt ?? 0));
-  }, [picks, leagues]);
+  const pickList = useMemo(
+    () => currentPicks(picks, leagues, !loading),
+    [picks, leagues, loading],
+  );
   const totalOdds = pickList.reduce((acc, p) => acc * p.odd, 1);
 
   async function copySlip() {
@@ -408,8 +391,12 @@ export default function BettingNotebook() {
                             <span className="font-mono text-primary/50">{p.market}</span>{" "}
                             <span className="font-semibold text-secondary">{p.text}</span>
                           </span>
-                          <span className="text-xs font-mono font-semibold">
+                          <span
+                            className={`text-xs font-mono font-semibold ${p.stale ? "text-primary/40" : ""}`}
+                            title={p.stale ? "Old price: not in the latest odds" : undefined}
+                          >
                             {p.odd.toFixed(2)}
+                            {p.stale && " (old)"}
                           </span>
                         </div>
                       </div>

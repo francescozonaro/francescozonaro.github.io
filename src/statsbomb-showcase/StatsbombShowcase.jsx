@@ -49,6 +49,7 @@ function StatsbombShowcase() {
             rel="noopener noreferrer"
           >
             <img
+              loading="lazy"
               src="img/statsbomb-showcase/ItalyPassingNetwork.png"
               alt="Italy Passing Network"
             />
@@ -59,6 +60,7 @@ function StatsbombShowcase() {
             rel="noopener noreferrer"
           >
             <img
+              loading="lazy"
               src="img/statsbomb-showcase/EnglandPassingNetwork.png"
               alt="England Passing Network"
             />
@@ -182,6 +184,7 @@ function StatsbombShowcase() {
             rel="noopener noreferrer"
           >
             <img
+              loading="lazy"
               src="img/statsbomb-showcase/shawGoal.png"
               alt="Shaw Goal Breakdown"
             />
@@ -209,6 +212,7 @@ function StatsbombShowcase() {
             rel="noopener noreferrer"
           >
             <img
+              loading="lazy"
               src="img/statsbomb-showcase/englandFrozenShot.png"
               alt="Shot frame freeze"
             />
@@ -248,6 +252,7 @@ function StatsbombShowcase() {
             rel="noopener noreferrer"
           >
             <img
+              loading="lazy"
               src="img/statsbomb-showcase/shotProfile.png"
               className="!max-w-none"
               alt="Leicester City shot profile, 2015/16"
@@ -260,6 +265,7 @@ function StatsbombShowcase() {
             rel="noopener noreferrer"
           >
             <img
+              loading="lazy"
               src="img/statsbomb-showcase/shotProfileArsenal.png"
               className="!max-w-none"
               alt="Arsenal shot profile, 2015/16"
@@ -300,6 +306,7 @@ function StatsbombShowcase() {
             rel="noopener noreferrer"
           >
             <img
+              loading="lazy"
               src="img/statsbomb-showcase/goalkeeperProfile.png"
               className="!max-w-none"
               alt="Leicester City goalkeeper passing profile, 2015/16"
@@ -312,6 +319,7 @@ function StatsbombShowcase() {
             rel="noopener noreferrer"
           >
             <img
+              loading="lazy"
               src="img/statsbomb-showcase/goalkeeperProfileArsenal.png"
               className="!max-w-none"
               alt="Arsenal goalkeeper passing profile, 2015/16"

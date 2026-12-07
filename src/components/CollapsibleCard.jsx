@@ -1,7 +1,6 @@
 import { HiChevronDown, HiChevronUp } from "react-icons/hi2";
 
 export function CollapsibleCard({
-  icon: Icon,
   title,
   badge,
   actions,
@@ -20,7 +19,6 @@ export function CollapsibleCard({
         }`}
       >
         <div className="flex items-center space-x-2">
-          {Icon && <Icon className="h-4 w-4 text-secondary flex-shrink-0" />}
           <span className="font-bold text-sm tracking-wide">{title}</span>
           {badge}
         </div>
