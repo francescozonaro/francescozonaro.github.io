@@ -2,6 +2,7 @@ import React from "react";
 import ReactDOM from "react-dom/client";
 import "./index.css";
 import App from "./App";
+import ItsComingRome from "./football-analytics/ItsComingRome";
 import StoryPage from "./football-analytics/StoryPage";
 import FootballCompanion from "./football-companion/FootballCompanion";
 import BettingNotebook from "./betting-notebook/BettingNotebook";
@@ -20,7 +21,7 @@ const router = createHashRouter([
   },
   {
     path: "/its-coming-rome",
-    element: <StoryPage title="It's coming Rome" />,
+    element: <ItsComingRome />,
   },
   {
     path: "/football-companion",
