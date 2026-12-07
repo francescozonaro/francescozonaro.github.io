@@ -1,6 +1,6 @@
 # francescozonaro.github.io
 
-Personal site: a portfolio list, a StatsBomb gallery, and three small football
+Personal site: a portfolio list, football analytics stories, and three small football
 tools. React + Vite, published to GitHub Pages. Three Cloudflare Workers feed
 the tools.
 
