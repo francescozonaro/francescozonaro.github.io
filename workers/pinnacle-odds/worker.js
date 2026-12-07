@@ -4,6 +4,8 @@
 // Unofficial, undocumented endpoint: it can change or disappear without notice.
 const BASE = "https://guest.api.arcadia.pinnacle.com/0.1";
 
+// shortcut: each league costs 2 upstream calls and a Worker may make 50 per request
+// (free plan), so 25 league entries is the ceiling; past that, split into two Workers.
 // [Pinnacle league id, display name] in display order. Entries sharing a name
 // (Serie C groups, Nations League divisions) are merged into one league.
 const LEAGUES = [
@@ -145,7 +147,7 @@ const CORS = { "Access-Control-Allow-Origin": "*" };
 export default {
   async fetch() {
     const diag = { cacheStatuses: [], failures: [] };
-        const results = await Promise.allSettled(
+    const results = await Promise.allSettled(
       LEAGUES.map(async ([id, name]) => {
         const [matchups, markets] = await Promise.all([
           getJson(`/leagues/${id}/matchups`, diag),

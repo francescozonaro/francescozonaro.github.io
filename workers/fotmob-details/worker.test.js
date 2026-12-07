@@ -20,6 +20,14 @@ describe("fotmob-details worker", () => {
     expect(res.headers.get("Access-Control-Allow-Origin")).toBe("*");
   });
 
+  it("rejects a malformed matchId without calling FotMob", async () => {
+    const fetchMock = stubFotmob({ ok: true, json: async () => ({}) });
+    for (const bad of ["abc", "1&x=1", "12345678901"]) {
+      expect((await call(`?matchId=${encodeURIComponent(bad)}`)).status).toBe(400);
+    }
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it("caches a good answer for 30 seconds, upstream and for clients", async () => {
     const fetchMock = stubFotmob({ ok: true, json: async () => ({ a: 1 }) });
     const res = await call("?matchId=5840289");

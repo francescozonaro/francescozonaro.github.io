@@ -9,7 +9,7 @@ const call = (query, init) =>
   worker.fetch(new Request(`https://w.example/${query}`, init));
 
 describe("fotmob-fixtures worker", () => {
-  it("answers 400 with CORS when no date or matchId is given", async () => {
+  it("answers 400 with CORS when no date is given", async () => {
     const res = await call("");
     expect(res.status).toBe(400);
     expect(res.headers.get("Access-Control-Allow-Origin")).toBe("*");
@@ -36,6 +36,15 @@ describe("fotmob-fixtures worker", () => {
     });
     expect(res.headers.get("Cache-Control")).toBe("public, max-age=30");
     expect(await res.json()).toEqual({ leagues: [] });
+  });
+
+  it("rejects a malformed date without calling FotMob", async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    for (const bad of ["1", "20261129&x=1", "../x"]) {
+      expect((await call(`?date=${encodeURIComponent(bad)}`)).status).toBe(400);
+    }
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it("has no ?matchId mode any more: match details come from fotmob-details", async () => {

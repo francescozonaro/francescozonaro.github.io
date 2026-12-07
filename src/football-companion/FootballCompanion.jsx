@@ -7,11 +7,9 @@ import { getAppIcon } from "../config/appIcons";
 import { FavoriteMatchesWidget } from "./components/FavoriteMatchesWidget";
 import { ShotQualityWidget } from "./components/ShotQualityWidget";
 import { ComebacksWidget } from "./components/ComebacksWidget";
-import { EditorialPiecesWidget } from "./components/EditorialPiecesWidget";
 import { useMatchesForDate } from "./hooks/useMatchesForDate";
 import { useMatchDetails } from "./hooks/useMatchDetails";
 import { useHeldLoading } from "../hooks/useHeldLoading";
-import { useFootballNews } from "./hooks/useFootballNews";
 import { getLocalDateString } from "../utils/date";
 import { isFavoriteMatch } from "./utils/favorites";
 
@@ -37,8 +35,6 @@ export default function FootballCompanion() {
     summaryMap,
     loading: detailsLoading,
   } = useMatchDetails(favoriteMatches, selectedDate);
-  const { stories, loading: storiesLoading } = useFootballNews();
-  const newsLoading = useHeldLoading(storiesLoading);
   const cardsLoading = useHeldLoading(matchesLoading || detailsLoading);
   let filteredMatches = favoriteMatches;
 
@@ -76,9 +72,6 @@ export default function FootballCompanion() {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mt-4 items-start">
         <div className="space-y-3">
           <FavoriteMatchesWidget matches={matches} loading={cardsLoading} />
-          {selectedDate === todayStr && (
-            <EditorialPiecesWidget stories={stories} loading={newsLoading} />
-          )}
         </div>
 
         <div className="space-y-3">

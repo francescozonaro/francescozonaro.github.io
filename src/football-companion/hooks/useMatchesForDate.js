@@ -12,6 +12,7 @@ export function useMatchesForDate(dateStr) {
 
   useEffect(() => {
     const controller = new AbortController();
+    let hasData = false;
 
     async function load() {
       fetchFixtures(dateStr, controller.signal)
@@ -23,13 +24,15 @@ export function useMatchesForDate(dateStr) {
               parsedMatches.push(transformFotmobMatch(match, league));
             });
           });
+          hasData = true;
           setLoaded({ dateStr, matches: parsedMatches });
           setFailedDate(null);
         })
         .catch((err) => {
           if (controller.signal.aborted) return;
           console.error(err);
-          setFailedDate(dateStr);
+          // A failed refresh keeps the matches already shown, without a banner.
+          if (!hasData) setFailedDate(dateStr);
         });
     }
 

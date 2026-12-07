@@ -13,6 +13,17 @@ import { usePinnacleMatches } from "./hooks/usePinnacleMatches";
 
 const STORAGE_KEY = "betting-notebook-slip";
 
+// Saved picks come back only if they are well formed and the match has not
+// started yet, so the slip never carries finished games or old totals.
+function loadPicks() {
+  const now = Date.now();
+  return Object.fromEntries(
+    Object.entries(readJsonObject(STORAGE_KEY)).filter(
+      ([, p]) => typeof p?.odd === "number" && new Date(p.startTime).getTime() > now,
+    ),
+  );
+}
+
 // One entry per odds column: `key` indexes match.odds, `short` is the column
 // header, `text` is how the selection reads in the slip.
 const COLUMNS = [
@@ -98,7 +109,7 @@ export default function BettingNotebook() {
   const todayStr = getLocalDateString();
   const [selectedDate, setSelectedDate] = useState(todayStr);
   const [searchQuery, setSearchQuery] = useState("");
-  const [picks, setPicks] = useState(() => readJsonObject(STORAGE_KEY));
+  const [picks, setPicks] = useState(loadPicks);
   const [collapsedGroups, setCollapsedGroups] = useState({});
   const [slipCollapsed, setSlipCollapsed] = useState(false);
   const isTable = useMediaQuery(TABLE_QUERY);
@@ -147,11 +158,14 @@ export default function BettingNotebook() {
     });
   }
 
-  const pickList = useMemo(
-    () =>
-      Object.values(picks).sort((a, b) => (a.addedAt ?? 0) - (b.addedAt ?? 0)),
-    [picks],
-  );
+  // Odds move: a pick shows the current price when the loaded odds have it,
+  // otherwise the price it was saved with.
+  const pickList = useMemo(() => {
+    const byId = new Map(leagues.flatMap((l) => l.matches).map((m) => [m.id, m]));
+    return Object.values(picks)
+      .map((p) => ({ ...p, odd: byId.get(p.matchId)?.odds[p.key] ?? p.odd }))
+      .sort((a, b) => (a.addedAt ?? 0) - (b.addedAt ?? 0));
+  }, [picks, leagues]);
   const totalOdds = pickList.reduce((acc, p) => acc * p.odd, 1);
 
   async function copySlip() {

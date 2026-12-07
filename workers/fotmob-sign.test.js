@@ -34,3 +34,19 @@ it("on 401, re-reads the signing values from FotMob's bundle and retries once", 
   expect(token.body.foo).toBe("production:new");
   vi.unstubAllGlobals();
 });
+
+it("does not refresh again within a minute of the last refresh, and survives a failed refresh", async () => {
+  vi.useFakeTimers();
+  vi.setSystemTime(Date.now() + 10 * 60_000); // past the cooldown left by the test above
+  const fetchMock = vi.fn(async (url) =>
+    String(url).includes("/api/") ? { status: 401 } : Promise.reject(new Error("down")),
+  );
+  vi.stubGlobal("fetch", fetchMock);
+  // refresh fails: FotMob's 401 comes back instead of a thrown error
+  expect((await fotmobFetch("/api/data/matches?date=20261205")).status).toBe(401);
+  const calls = fetchMock.mock.calls.length;
+  // inside the cooldown: no refresh attempt, just the one signed call
+  expect((await fotmobFetch("/api/data/matches?date=20261205")).status).toBe(401);
+  expect(fetchMock.mock.calls.length).toBe(calls + 1);
+  vi.unstubAllGlobals();
+});

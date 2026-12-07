@@ -32,6 +32,11 @@ export async function loadFotmobParams() {
   return { foo, buildTime, secret };
 }
 
+// A refresh costs 2 extra FotMob requests, so at most one per minute per Worker:
+// if FotMob keeps answering 401 we must not hammer it on every call.
+const REFRESH_COOLDOWN_MS = 60_000;
+let lastRefreshAt = 0;
+
 // fetch() against FotMob with a signed x-mas header; on 401, refresh the values once and retry.
 export async function fotmobFetch(path, init = {}) {
   const call = () =>
@@ -40,7 +45,12 @@ export async function fotmobFetch(path, init = {}) {
       headers: { ...init.headers, "x-mas": signFotmob(path) },
     });
   const response = await call();
-  if (response.status !== 401) return response;
-  params = await loadFotmobParams();
+  if (response.status !== 401 || Date.now() - lastRefreshAt < REFRESH_COOLDOWN_MS) return response;
+  lastRefreshAt = Date.now();
+  try {
+    params = await loadFotmobParams();
+  } catch {
+    return response; // callers report FotMob's 401 instead of our internal error
+  }
   return call();
 }

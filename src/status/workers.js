@@ -2,7 +2,6 @@ import {
   SERVERLESS_FIXTURES_WORKER_URL,
   SERVERLESS_DETAILS_WORKER_URL,
 } from "../football-companion/api/fotmobApi";
-import { FOOTBALL_NEWS_WORKER_URL } from "../football-companion/api/newsApi";
 import { PINNACLE_WORKER_URL } from "../betting-notebook/api/pinnacleApi";
 import { getLocalDateString } from "../utils/date";
 
@@ -21,11 +20,6 @@ export const WORKERS = [
     usedBy: "Football Companion",
     // A finished match; swap the id if FotMob ever stops serving it.
     ping: () => `${SERVERLESS_DETAILS_WORKER_URL}?matchId=5840289`,
-  },
-  {
-    name: "football-news",
-    usedBy: "Football Companion",
-    ping: () => FOOTBALL_NEWS_WORKER_URL,
   },
   {
     name: "pinnacle-odds",
