@@ -51,6 +51,6 @@ FotMob and Pinnacle send no CORS headers (and Pinnacle rejects calls that carry 
 ### Adding a Worker
 
 1. Create `workers/<name>/` with `worker.js`, `wrangler.jsonc` (`name`, `"main": "worker.js"`, `compatibility_date`) and `worker.test.js`.
-2. Apply the cache rule above.
+2. Apply the cache rule above. For a FotMob endpoint, don't write it by hand: `export default fotmobWorker({ param, pattern, buildPath, headers })` from `workers/fotmob-proxy.js` does CORS, the cache, error passthrough and input checking (see `workers/fotmob-fixtures/worker.js`).
 3. Add a `cloudflare/wrangler-action` step for it in `.github/workflows/deploy-workers.yml` (`workingDirectory: workers/<name>`).
 4. Add it to `WORKERS` in `src/status/workers.js` so the Status page pings it (include standard params in `ping` if it needs them).
