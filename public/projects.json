@@ -28,6 +28,26 @@
       ]
     },
     {
+      "title": "Football analytics",
+      "entries": [
+        {
+          "year": 2025,
+          "title": "StatsbombPlot",
+          "description": "Visualisation techniques for StatsBomb event data, focused on interpretability and tactical insight.",
+          "links": [
+            {
+              "type": "link",
+              "url": "/#/statsbomb-showcase"
+            },
+            {
+              "type": "code",
+              "url": "https://github.com/francescozonaro/statsbombplot"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "title": "University projects",
       "entries": [
         {

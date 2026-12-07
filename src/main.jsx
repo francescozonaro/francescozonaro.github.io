@@ -2,8 +2,7 @@ import React from "react";
 import ReactDOM from "react-dom/client";
 import "./index.css";
 import App from "./App";
-import ItsComingRome from "./football-analytics/ItsComingRome";
-import StoryPage from "./football-analytics/StoryPage";
+import StatsbombShowcase from "./statsbomb-showcase/StatsbombShowcase";
 import FootballCompanion from "./football-companion/FootballCompanion";
 import BettingNotebook from "./betting-notebook/BettingNotebook";
 import Status from "./status/Status";
@@ -16,12 +15,8 @@ const router = createHashRouter([
     element: <App />,
   },
   {
-    path: "/5000-to-1",
-    element: <StoryPage title="5,000-to-1: Football's greatest outlier" />,
-  },
-  {
-    path: "/its-coming-rome",
-    element: <ItsComingRome />,
+    path: "/statsbomb-showcase",
+    element: <StatsbombShowcase />,
   },
   {
     path: "/football-companion",
@@ -41,5 +36,5 @@ const root = ReactDOM.createRoot(document.getElementById("root"));
 root.render(
   <React.StrictMode>
     <RouterProvider router={router} />
-  </React.StrictMode>
+  </React.StrictMode>,
 );

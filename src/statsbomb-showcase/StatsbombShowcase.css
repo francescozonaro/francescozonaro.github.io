@@ -1,0 +1,35 @@
+.StatsbombShowcase {
+  position: relative;
+  margin: auto;
+  width: 80%;
+  text-align: center;
+}
+
+.section-wrapper {
+  @apply mt-12;
+}
+
+.section-wrapper .visual-title {
+  @apply mb-2 text-left text-xl leading-tight tracking-tighter font-black;
+}
+
+.section-wrapper .visual-description {
+  @apply leading-6 text-justify;
+}
+
+.section-wrapper .visual-table {
+  @apply mt-4 mb-4 flex justify-center;
+}
+
+.section-wrapper .visual-table table th,
+.section-wrapper .visual-table table td {
+  @apply text-left px-4;
+}
+
+.section-wrapper .visual-previews {
+  @apply mt-2 flex flex-col items-center gap-4;
+}
+
+.section-wrapper .visual-previews img {
+  @apply mt-2 w-full max-w-[760px] cursor-pointer opacity-80 cardComponent transition-transform duration-200 hover:scale-[1.02];
+}
