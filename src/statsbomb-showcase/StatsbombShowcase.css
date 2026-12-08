@@ -27,9 +27,13 @@
 }
 
 .section-wrapper .visual-previews {
-  @apply mt-2 flex flex-col items-center gap-4;
+  @apply mt-2 flex flex-wrap justify-center gap-y-4 xl:gap-x-[4%];
+}
+
+.section-wrapper .visual-previews a {
+  @apply block w-full xl:w-[48%];
 }
 
 .section-wrapper .visual-previews img {
-  @apply mt-2 w-full max-w-[760px] cursor-pointer opacity-80 cardComponent transition-transform duration-200 hover:scale-[1.02];
+  @apply mt-2 w-full cursor-pointer opacity-80 cardComponent transition-transform duration-200 hover:scale-[1.02];
 }

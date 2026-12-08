@@ -89,8 +89,8 @@ function StatsbombShowcase() {
                 <th>Time</th>
                 <th>Player</th>
                 <th>Action</th>
-                <th>Outcome</th>
-                <th>Team</th>
+                <th className="hidden sm:table-cell">Outcome</th>
+                <th className="hidden sm:table-cell">Team</th>
               </tr>
             </thead>
             <tbody>
@@ -99,80 +99,80 @@ function StatsbombShowcase() {
                 <td>1m36s</td>
                 <td>Raheem Sterling</td>
                 <td>pass</td>
-                <td>success</td>
-                <td>England</td>
+                <td className="hidden sm:table-cell">success</td>
+                <td className="hidden sm:table-cell">England</td>
               </tr>
               <tr>
                 <td>1</td>
                 <td>1m39s</td>
                 <td>Mason Mount</td>
                 <td>dribble</td>
-                <td>success</td>
-                <td>England</td>
+                <td className="hidden sm:table-cell">success</td>
+                <td className="hidden sm:table-cell">England</td>
               </tr>
               <tr>
                 <td>2</td>
                 <td>1m40s</td>
                 <td>Mason Mount</td>
                 <td>pass</td>
-                <td>success</td>
-                <td>England</td>
+                <td className="hidden sm:table-cell">success</td>
+                <td className="hidden sm:table-cell">England</td>
               </tr>
               <tr>
                 <td>3</td>
                 <td>1m41s</td>
                 <td>Luke Shaw</td>
                 <td>dribble</td>
-                <td>success</td>
-                <td>England</td>
+                <td className="hidden sm:table-cell">success</td>
+                <td className="hidden sm:table-cell">England</td>
               </tr>
               <tr>
                 <td>4</td>
                 <td>1m44s</td>
                 <td>Luke Shaw</td>
                 <td>pass</td>
-                <td>success</td>
-                <td>England</td>
+                <td className="hidden sm:table-cell">success</td>
+                <td className="hidden sm:table-cell">England</td>
               </tr>
               <tr>
                 <td>5</td>
                 <td>1m45s</td>
                 <td>Harry Kane</td>
                 <td>dribble</td>
-                <td>success</td>
-                <td>England</td>
+                <td className="hidden sm:table-cell">success</td>
+                <td className="hidden sm:table-cell">England</td>
               </tr>
               <tr>
                 <td>6</td>
                 <td>1m49s</td>
                 <td>Harry Kane</td>
                 <td>pass</td>
-                <td>success</td>
-                <td>England</td>
+                <td className="hidden sm:table-cell">success</td>
+                <td className="hidden sm:table-cell">England</td>
               </tr>
               <tr>
                 <td>7</td>
                 <td>1m52s</td>
                 <td>Kieran Trippier</td>
                 <td>dribble</td>
-                <td>success</td>
-                <td>England</td>
+                <td className="hidden sm:table-cell">success</td>
+                <td className="hidden sm:table-cell">England</td>
               </tr>
               <tr>
                 <td>8</td>
                 <td>1m55s</td>
                 <td>Kieran Trippier</td>
                 <td>cross</td>
-                <td>success</td>
-                <td>England</td>
+                <td className="hidden sm:table-cell">success</td>
+                <td className="hidden sm:table-cell">England</td>
               </tr>
               <tr>
                 <td>9</td>
                 <td>1m57s</td>
                 <td>Luke Shaw</td>
                 <td>shot</td>
-                <td>success</td>
-                <td>England</td>
+                <td className="hidden sm:table-cell">success</td>
+                <td className="hidden sm:table-cell">England</td>
               </tr>
             </tbody>
           </table>
@@ -247,27 +247,23 @@ function StatsbombShowcase() {
         <div className="visual-previews">
           <a
             href="img/statsbomb-showcase/shotProfile.png"
-            className="block w-4/5"
             target="_blank"
             rel="noopener noreferrer"
           >
             <img
               loading="lazy"
               src="img/statsbomb-showcase/shotProfile.png"
-              className="!max-w-none"
               alt="Leicester City shot profile, 2015/16"
             />
           </a>
           <a
             href="img/statsbomb-showcase/shotProfileArsenal.png"
-            className="block w-4/5"
             target="_blank"
             rel="noopener noreferrer"
           >
             <img
               loading="lazy"
               src="img/statsbomb-showcase/shotProfileArsenal.png"
-              className="!max-w-none"
               alt="Arsenal shot profile, 2015/16"
             />
           </a>
@@ -301,27 +297,23 @@ function StatsbombShowcase() {
         <div className="visual-previews">
           <a
             href="img/statsbomb-showcase/goalkeeperProfile.png"
-            className="block w-4/5"
             target="_blank"
             rel="noopener noreferrer"
           >
             <img
               loading="lazy"
               src="img/statsbomb-showcase/goalkeeperProfile.png"
-              className="!max-w-none"
               alt="Leicester City goalkeeper passing profile, 2015/16"
             />
           </a>
           <a
             href="img/statsbomb-showcase/goalkeeperProfileArsenal.png"
-            className="block w-4/5"
             target="_blank"
             rel="noopener noreferrer"
           >
             <img
               loading="lazy"
               src="img/statsbomb-showcase/goalkeeperProfileArsenal.png"
-              className="!max-w-none"
               alt="Arsenal goalkeeper passing profile, 2015/16"
             />
           </a>
