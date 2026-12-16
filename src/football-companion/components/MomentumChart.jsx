@@ -1,4 +1,4 @@
-// Match momentum from FotMob (-100..100 by minute, positive = home on top)
+// Match momentum from PitchAPI (-100..100 by minute, positive = home on top)
 // with the goals written on it.
 const W = 300;
 const H = 110;

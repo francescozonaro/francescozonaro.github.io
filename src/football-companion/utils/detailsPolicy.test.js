@@ -2,33 +2,34 @@ import { describe, expect, it } from "vitest";
 import { afterDetails, shouldFetchDetails } from "./detailsPolicy";
 
 describe("shouldFetchDetails", () => {
-  const base = { totalGoals: 2, beingFetched: false, lastScore: undefined };
+  const base = { started: true, beingFetched: false, done: false };
 
-  it("asks when there are goals and nothing is known yet", () => {
+  it("asks for a match that has started", () => {
     expect(shouldFetchDetails(base)).toBe(true);
   });
-  it("does not ask for a 0-0 match", () => {
-    expect(shouldFetchDetails({ ...base, totalGoals: 0 })).toBe(false);
+  it("asks for a 0-0 match too: its shots are on the map", () => {
+    expect(shouldFetchDetails({ ...base })).toBe(true);
+  });
+  it("does not ask before the match starts", () => {
+    expect(shouldFetchDetails({ ...base, started: false })).toBe(false);
   });
   it("does not ask while a request for the match is running", () => {
     expect(shouldFetchDetails({ ...base, beingFetched: true })).toBe(false);
   });
-  it("does not ask again for a score we already have complete data for", () => {
-    expect(shouldFetchDetails({ ...base, lastScore: 2 })).toBe(false);
-  });
-  it("asks again when the score has changed since the last complete answer", () => {
-    expect(shouldFetchDetails({ ...base, totalGoals: 3, lastScore: 2 })).toBe(true);
+  it("does not ask again once the final data is in", () => {
+    expect(shouldFetchDetails({ ...base, done: true })).toBe(false);
   });
 });
 
 describe("afterDetails", () => {
-  it("complete data: stop asking and persist it", () => {
-    expect(afterDetails({ complete: true, finished: false })).toEqual({ rememberScore: true, persist: true });
+  it("finished and complete: stop asking and persist it", () => {
+    expect(afterDetails({ complete: true, finished: true })).toEqual({ done: true, persist: true });
   });
   it("finished but incomplete: stop asking this visit, but do not persist (retried next load)", () => {
-    expect(afterDetails({ complete: false, finished: true })).toEqual({ rememberScore: true, persist: false });
+    expect(afterDetails({ complete: false, finished: true })).toEqual({ done: true, persist: false });
   });
-  it("live and incomplete: keep asking every poll, persist nothing", () => {
-    expect(afterDetails({ complete: false, finished: false })).toEqual({ rememberScore: false, persist: false });
+  it("live: keep asking every poll and persist nothing, even if complete", () => {
+    expect(afterDetails({ complete: true, finished: false })).toEqual({ done: false, persist: false });
+    expect(afterDetails({ complete: false, finished: false })).toEqual({ done: false, persist: false });
   });
 });

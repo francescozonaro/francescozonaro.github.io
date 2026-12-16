@@ -6,7 +6,7 @@ the tools.
 
 | Page | Route | What it does |
 |---|---|---|
-| Football Companion | `/#/football-companion` | Daily matches, live scores and goal stats from FotMob |
+| Football Companion | `/#/football-companion` | Daily matches, live scores and goal stats from PitchAPI |
 | Betting Notebook | `/#/betting-notebook` | Pinnacle odds per match (1X2, DNB, GG/NG, O/U 2.5) and a bet slip |
 | Status | `/#/status` | Pings every Worker: green or red, status code, latency, last time it answered |
 
@@ -39,10 +39,10 @@ Never edit a Worker in the Cloudflare dashboard: the repo is the source of truth
 | Worker | URL | Used by |
 |---|---|---|
 | `pinnacle-odds` | `pinnacle-odds.turtleunderablanket.workers.dev` | Betting Notebook |
-| `fotmob-fixtures` | `fotmob-fixtures.turtleunderablanket.workers.dev?date=YYYYMMDD` | Football Companion |
-| `fotmob-details` | `fotmob-details.turtleunderablanket.workers.dev?matchId=123` | Football Companion |
+| `pitchapi-fixtures` | `pitchapi-fixtures.turtleunderablanket.workers.dev?date=YYYY-MM-DD` | Football Companion |
+| `pitchapi-details` | `pitchapi-details.turtleunderablanket.workers.dev?matchId=m_abc123` | Football Companion |
 
-FotMob and Pinnacle send no CORS headers (and Pinnacle rejects calls that carry a browser `Origin`), so the page cannot call them directly; the Workers do it server-side. Both are unofficial endpoints and can change without notice.
+PitchAPI is an official API with a key (free plan: 15,000 requests a day), and it answers browsers only for its own origin, so the page cannot call it directly; the Workers do it server-side and keep the key. Set it once per PitchAPI Worker with `npx wrangler secret put PITCHAPI_API_KEY` (from `workers/pitchapi-fixtures/` and `workers/pitchapi-details/`); it survives redeploys. The free plan covers 77 leagues; Coppa Italia, UEFA Super Cup, Nations League and national teams are not among them. Pinnacle sends no CORS headers and rejects calls that carry a browser `Origin`; its endpoint is unofficial and can change without notice.
 
 **Cache rule, the same for every Worker:** successful upstream answers are cached in Cloudflare's edge cache for 30 seconds (errors never), and the response says `Cache-Control: public, max-age=30`.
 
@@ -51,6 +51,6 @@ FotMob and Pinnacle send no CORS headers (and Pinnacle rejects calls that carry 
 ### Adding a Worker
 
 1. Create `workers/<name>/` with `worker.js`, `wrangler.jsonc` (`name`, `"main": "worker.js"`, `compatibility_date`) and `worker.test.js`.
-2. Apply the cache rule above. For a FotMob endpoint, don't write it by hand: `export default fotmobWorker({ param, pattern, buildPath, headers })` from `workers/fotmob-proxy.js` does CORS, the cache, error passthrough and input checking (see `workers/fotmob-fixtures/worker.js`).
+2. Apply the cache rule above. For a PitchAPI endpoint, don't write it by hand: `export default pitchWorker({ param, pattern, load })` from `workers/pitchapi-proxy.js` does CORS, the API key, the cache, error passthrough and input checking (see `workers/pitchapi-fixtures/worker.js`).
 3. Add a `cloudflare/wrangler-action` step for it in `.github/workflows/deploy-workers.yml` (`workingDirectory: workers/<name>`).
 4. Add it to `WORKERS` in `src/status/workers.js` so the Status page pings it (include standard params in `ping` if it needs them).

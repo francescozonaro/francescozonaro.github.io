@@ -1,7 +1,7 @@
 import {
   SERVERLESS_FIXTURES_WORKER_URL,
   SERVERLESS_DETAILS_WORKER_URL,
-} from "../football-companion/api/fotmobApi";
+} from "../football-companion/api/footballApi";
 import { PINNACLE_WORKER_URL } from "../betting-notebook/api/pinnacleApi";
 import { getLocalDateString } from "../utils/date";
 
@@ -10,16 +10,15 @@ import { getLocalDateString } from "../utils/date";
 // standard params for workers that need them.
 export const WORKERS = [
   {
-    name: "fotmob-fixtures",
+    name: "pitchapi-fixtures",
     usedBy: "Football Companion",
-    ping: () =>
-      `${SERVERLESS_FIXTURES_WORKER_URL}?date=${getLocalDateString().replace(/-/g, "")}`,
+    ping: () => `${SERVERLESS_FIXTURES_WORKER_URL}?date=${getLocalDateString()}`,
   },
   {
-    name: "fotmob-details",
+    name: "pitchapi-details",
     usedBy: "Football Companion",
-    // A finished match; swap the id if FotMob ever stops serving it.
-    ping: () => `${SERVERLESS_DETAILS_WORKER_URL}?matchId=5840289`,
+    // A finished match; swap the id if PitchAPI ever stops serving it.
+    ping: () => `${SERVERLESS_DETAILS_WORKER_URL}?matchId=m_32GhsV`,
   },
   {
     name: "pinnacle-odds",

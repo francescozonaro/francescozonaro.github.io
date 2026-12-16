@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from "react";
-import { fetchMatchDetails } from "../api/fotmobApi";
+import { fetchMatchDetails } from "../api/footballApi";
 import { extractGoalEvents, isDetailsComplete } from "../utils/goalEvents";
 import { extractMatchSummary } from "../utils/matchInsights";
 import { afterDetails, shouldFetchDetails } from "../utils/detailsPolicy";
@@ -9,10 +9,12 @@ import {
   pruneOldCacheDays,
 } from "../utils/detailsCache";
 
+const hasStarted = (match) => match.finished || !!match.liveTimeShort;
+
 export function useMatchDetails(matches, dateStr) {
   const [detailsMap, setDetailsMap] = useState({});
   const [summaryMap, setSummaryMap] = useState({});
-  const lastScoreRef = useRef({});
+  const doneRef = useRef(new Set());
   const matchesBeingFetchedRef = useRef(new Set());
   const hydratedMatchesRef = useRef(new Set());
 
@@ -30,9 +32,8 @@ export function useMatchDetails(matches, dateStr) {
 
       setDetailsMap((prev) => ({ ...prev, [match.id]: cached.goals }));
       setSummaryMap((prev) => ({ ...prev, [match.id]: cached.summary }));
-      if (cached.isComplete) {
-        lastScoreRef.current[match.id] = cached.totalGoals;
-      }
+      // Only complete data of a finished match is ever persisted.
+      doneRef.current.add(match.id);
     });
   }, [matches, dateStr]);
 
@@ -40,9 +41,9 @@ export function useMatchDetails(matches, dateStr) {
     matches.forEach((match) => {
       const totalGoals = match.home.score + match.away.score;
       const wanted = shouldFetchDetails({
-        totalGoals,
+        started: hasStarted(match),
         beingFetched: matchesBeingFetchedRef.current.has(match.id),
-        lastScore: lastScoreRef.current[match.id],
+        done: doneRef.current.has(match.id),
       });
       if (!wanted) return;
 
@@ -50,21 +51,21 @@ export function useMatchDetails(matches, dateStr) {
 
       fetchMatchDetails(match.id)
         .then((data) => {
-          const goals = extractGoalEvents(data);
-          const summary = extractMatchSummary(data);
+          const goals = extractGoalEvents(data, match.home.id);
+          const summary = extractMatchSummary(data, match.home.id);
           setDetailsMap((prev) => ({ ...prev, [match.id]: goals }));
           setSummaryMap((prev) => ({ ...prev, [match.id]: summary }));
 
           const complete = isDetailsComplete(
             goals,
             totalGoals,
-            data?.general?.coverageLevel,
+            !!data.shots,
           );
-          const { rememberScore, persist } = afterDetails({
+          const { done, persist } = afterDetails({
             complete,
             finished: match.finished,
           });
-          if (rememberScore) lastScoreRef.current[match.id] = totalGoals;
+          if (done) doneRef.current.add(match.id);
           if (persist) {
             setCachedDetails(dateStr, match.id, {
               goals,
@@ -88,10 +89,8 @@ export function useMatchDetails(matches, dateStr) {
     });
   }, [matches, dateStr]);
 
-  // Matches with goals are looked up; the cards load until each has an answer.
-  const loading = matches.some(
-    (m) => m.home.score + m.away.score > 0 && !(m.id in detailsMap),
-  );
+  // Matches that have started are looked up; the cards load until each has an answer.
+  const loading = matches.some((m) => hasStarted(m) && !(m.id in detailsMap));
 
   return { detailsMap, summaryMap, loading };
 }

@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
-import { fetchFixtures } from "../api/fotmobApi";
+import { fetchFixtures } from "../api/footballApi";
 import { getLocalDateString } from "../../utils/date";
-import { transformFotmobMatch } from "../utils/matchUtils";
+import { transformMatch } from "../utils/matchUtils";
 
 const POLLING_INTERVAL = 60000;
 const NO_MATCHES = [];
@@ -18,12 +18,7 @@ export function useMatchesForDate(dateStr) {
       fetchFixtures(dateStr, controller.signal)
         .then((data) => {
           if (controller.signal.aborted) return;
-          const parsedMatches = [];
-          data.leagues.forEach((league) => {
-            league.matches.forEach((match) => {
-              parsedMatches.push(transformFotmobMatch(match, league));
-            });
-          });
+          const parsedMatches = data.matches.map(transformMatch);
           hasData = true;
           setLoaded({ dateStr, matches: parsedMatches });
           setFailedDate(null);

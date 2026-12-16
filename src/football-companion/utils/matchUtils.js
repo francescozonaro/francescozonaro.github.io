@@ -1,10 +1,3 @@
-const FOTMOB_IMAGE_LOCATION =
-  "https://images.fotmob.com/image_resources/logo/teamlogo/";
-
-function formatLiveMinute(liveTimeShort) {
-  return liveTimeShort.replace(/[^a-zA-Z0-9]/g, "");
-}
-
 function formatKickoffTime(utcTime) {
   if (!utcTime) return "TBD";
   return new Date(utcTime).toLocaleTimeString([], {
@@ -14,37 +7,30 @@ function formatKickoffTime(utcTime) {
   });
 }
 
-export function transformFotmobMatch(match, league) {
-  const status = match.status;
-  const homeId = match.home.id;
-  const homeName = match.home.name;
-  const homeScore = match.home.score;
-  const awayId = match.away.id;
-  const awayName = match.away.name;
-  const awayScore = match.away.score;
-
+// One entry of PitchAPI's /date list. The list has no match clock, so a live
+// match shows "LIVE" instead of the minute. `status` is not_started, started
+// or finished; the cancelled words are a guess (none seen yet).
+export function transformMatch(match) {
   return {
     id: match.id,
-    leagueName: league.name,
-    leagueId: league.primaryId || league.id,
-    finished: !!status.finished,
-    cancelled: !!status.cancelled,
-    utcTime: formatKickoffTime(status.utcTime),
-    liveTimeShort: status.liveTime?.short
-      ? formatLiveMinute(status.liveTime.short)
-      : null,
+    leagueName: match.league.name,
+    leagueId: match.league.id,
+    finished: match.status === "finished",
+    cancelled: /cancel|postpon|abandon|suspend/i.test(match.status ?? ""),
+    utcTime: formatKickoffTime(match.time_utc),
+    liveTimeShort: match.status === "started" ? "LIVE" : null,
     home: {
-      id: homeId || null,
-      name: homeName || "Unknown",
-      score: homeScore ?? 0,
+      id: match.home_team.id,
+      name: match.home_team.name || "Unknown",
+      score: match.score_home ?? 0,
     },
     away: {
-      id: awayId || null,
-      name: awayName || "Unknown",
-      score: awayScore ?? 0,
+      id: match.away_team.id,
+      name: match.away_team.name || "Unknown",
+      score: match.score_away ?? 0,
     },
-    homeLogo: homeId ? `${FOTMOB_IMAGE_LOCATION}${homeId}.png` : null,
-    awayLogo: awayId ? `${FOTMOB_IMAGE_LOCATION}${awayId}.png` : null,
+    homeLogo: match.home_team.image_url,
+    awayLogo: match.away_team.image_url,
   };
 }
 

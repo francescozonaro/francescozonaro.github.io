@@ -17,7 +17,7 @@
         {
           "year": "-",
           "title": "Football Companion",
-          "description": "Daily football tracker powered by FotMob's public API, with automatic detection of key match events.",
+          "description": "Daily football tracker powered by PitchAPI, with automatic detection of key match events.",
           "links": [
             {
               "type": "link",

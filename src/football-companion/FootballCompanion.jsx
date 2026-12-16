@@ -7,6 +7,7 @@ import { getAppIcon } from "../config/appIcons";
 import { FavoriteMatchesWidget } from "./components/FavoriteMatchesWidget";
 import { ShotQualityWidget } from "./components/ShotQualityWidget";
 import { ComebacksWidget } from "./components/ComebacksWidget";
+import { ShotMapWidget } from "./components/ShotMapWidget";
 import { useMatchesForDate } from "./hooks/useMatchesForDate";
 import { useMatchDetails } from "./hooks/useMatchDetails";
 import { useHeldLoading } from "../hooks/useHeldLoading";
@@ -72,6 +73,11 @@ export default function FootballCompanion() {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mt-4 items-start">
         <div className="space-y-3">
           <FavoriteMatchesWidget matches={matches} loading={cardsLoading} />
+          <ShotMapWidget
+            matches={filteredMatches}
+            summaryMap={summaryMap}
+            loading={cardsLoading}
+          />
         </div>
 
         <div className="space-y-3">

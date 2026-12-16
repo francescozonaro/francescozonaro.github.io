@@ -47,16 +47,16 @@ jobs:
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           workingDirectory: workers/pinnacle-odds
 
-      - name: Deploy fotmob-fixtures
+      - name: Deploy pitchapi-fixtures
         uses: cloudflare/wrangler-action@v4
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          workingDirectory: workers/fotmob-fixtures
+          workingDirectory: workers/pitchapi-fixtures
 
-      - name: Deploy fotmob-details
+      - name: Deploy pitchapi-details
         uses: cloudflare/wrangler-action@v4
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          workingDirectory: workers/fotmob-details
+          workingDirectory: workers/pitchapi-details

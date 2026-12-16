@@ -1,9 +1,9 @@
 {
-  "name": "fotmob-details",
+  "name": "pitchapi-fixtures",
   "main": "worker.js",
   "workers_dev": true,
   "preview_urls": false,
-  "compatibility_date": "2026-07-31",
+  "compatibility_date": "2026-08-01",
   "compatibility_flags": ["nodejs_compat"],
   "observability": {
     "enabled": true,
