@@ -7,7 +7,7 @@ import { Skeleton } from "../../components/Skeleton";
 import { CountBadge } from "../../components/CountBadge";
 import { EmptyState } from "../../components/EmptyState";
 import { useCountryCodes } from "../hooks/useCountryCodes";
-import { buildLinks, collectGoals } from "../utils/goalLinks";
+import { EARTH_CIRCUMFERENCE_KM, buildLinks, collectGoals, totalKm } from "../utils/goalLinks";
 
 const LAND = feature(landTopology, landTopology.objects.land);
 const GRATICULE = geoGraticule10();
@@ -266,6 +266,7 @@ export function GoalGlobeWidget({ matches = [], detailsMap = {}, loading = false
   const { links, unplaced } = useMemo(() => buildLinks(goals, codes, codes), [goals, codes]);
 
   const placed = goals.length - unplaced;
+  const km = totalKm(links);
   const countries = new Set(links.flatMap((l) => [l.from.code, l.to.code])).size;
 
   return (
@@ -289,7 +290,10 @@ export function GoalGlobeWidget({ matches = [], detailsMap = {}, loading = false
           <Globe links={links} />
           <p className="mt-1.5 font-mono text-[10px] text-primary/50">
             {placed} goals · {countries} countries
-            {unplaced > 0 && ` · ${unplaced} not placed yet`} · drag to spin
+            {unplaced > 0 && ` · ${unplaced} not placed yet`}
+            {km > 0 &&
+              ` · ${Math.round(km).toLocaleString("en")} km flown (${(km / EARTH_CIRCUMFERENCE_KM).toFixed(1)} laps of the Earth)`}{" "}
+            · drag to spin
           </p>
         </div>
       )}

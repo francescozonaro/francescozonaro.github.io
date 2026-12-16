@@ -9,6 +9,7 @@ import { ShotQualityWidget } from "./components/ShotQualityWidget";
 import { ComebacksWidget } from "./components/ComebacksWidget";
 import { ShotMapWidget } from "./components/ShotMapWidget";
 import { GoalGlobeWidget } from "./components/GoalGlobeWidget";
+import { GoalClockWidget } from "./components/GoalClockWidget";
 import { useMatchesForDate } from "./hooks/useMatchesForDate";
 import { useMatchDetails } from "./hooks/useMatchDetails";
 import { useHeldLoading } from "../hooks/useHeldLoading";
@@ -96,6 +97,11 @@ export default function FootballCompanion() {
             matches={filteredMatches}
             matchDetailsMap={matchDetailsMap}
             summaryMap={summaryMap}
+            loading={cardsLoading}
+          />
+          <GoalClockWidget
+            matches={filteredMatches}
+            detailsMap={matchDetailsMap}
             loading={cardsLoading}
           />
         </div>

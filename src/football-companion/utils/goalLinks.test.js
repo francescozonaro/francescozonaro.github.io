@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildLinks, collectGoals } from "./goalLinks";
+import { buildLinks, collectGoals, totalKm } from "./goalLinks";
 
 const match = { id: "m_1", leagueId: "l_1", home: { name: "A", score: 1 }, away: { name: "B", score: 2 } };
 
@@ -40,5 +40,17 @@ describe("buildLinks", () => {
     const { links, unplaced } = buildLinks([goals[0]], { p_1: "ZZZ" }, { l_1: "ITA" });
     expect(links).toEqual([]);
     expect(unplaced).toBe(1);
+  });
+});
+
+describe("totalKm", () => {
+  const at = (lat, lon) => ({ lat, lon });
+
+  it("sums each goal's great-circle distance, nothing for goals at home", () => {
+    // A quarter of the globe is 10,007 km: the equator at 0 degrees to 90 degrees east.
+    const quarter = { from: at(0, 0), to: at(0, 90), goals: [1, 2] };
+    const home = { from: at(0, 0), to: at(0, 0), goals: [1] };
+    expect(Math.round(totalKm([quarter, home]))).toBe(20015);
+    expect(totalKm([])).toBe(0);
   });
 });

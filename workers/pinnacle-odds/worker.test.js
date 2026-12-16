@@ -151,6 +151,36 @@ describe("worker fetch handler", () => {
     expect((await (await worker.fetch()).json()).failedLeagues).toEqual([]);
   });
 
+  describe("a league Pinnacle no longer lists", () => {
+    // Pinnacle lists every league but Serie C group A (217401), and refuses that one.
+    const listAll = [2627, 2436, 2438, 217400, 217399, 1980, 2630, 214101, 2196, 1842, 2036, 1977, 302451, 200719].map(
+      (id) => ({ id }),
+    );
+    const stub = (list) =>
+      vi.stubGlobal("fetch", (url) => {
+        if (String(url).includes("/sports/29/leagues")) return list();
+        return String(url).includes("/leagues/217401/")
+          ? Promise.resolve({ ok: false, status: 401, text: async () => "No authorization token provided" })
+          : Promise.resolve({ ok: true, json: async () => [] });
+      });
+    const ok = (data) => () => Promise.resolve({ ok: true, json: async () => data });
+
+    it("is not reported as failed", async () => {
+      stub(ok(listAll));
+      expect((await (await worker.fetch()).json()).failedLeagues).toEqual([]);
+    });
+
+    it("is reported when the list itself is unavailable, so a real outage shows", async () => {
+      stub(() => Promise.reject(new Error("down")));
+      expect((await (await worker.fetch()).json()).failedLeagues).toEqual(["Serie C"]);
+    });
+
+    it("is reported when Pinnacle does list it", async () => {
+      stub(ok([...listAll, { id: 217401 }]));
+      expect((await (await worker.fetch()).json()).failedLeagues).toEqual(["Serie C"]);
+    });
+  });
+
   it("still returns 502 when every league fails", async () => {
     vi.stubGlobal("fetch", () => Promise.reject(new Error("down")));
     expect((await worker.fetch()).status).toBe(502);
@@ -251,7 +281,7 @@ describe("X-Upstream-Failures diagnostic", () => {
     );
     vi.stubGlobal("fetch", fetchMock);
     await worker.fetch();
-    expect(fetchMock).toHaveBeenCalledTimes(30); // one try per call
+    expect(fetchMock).toHaveBeenCalledTimes(31); // one try per call, plus the league list
   });
 });
 
@@ -265,7 +295,7 @@ describe("timeout and partial answers", () => {
     const fetchMock = vi.fn(fine);
     vi.stubGlobal("fetch", fetchMock);
     await worker.fetch();
-    expect(fetchMock.mock.calls).toHaveLength(30);
+    expect(fetchMock.mock.calls).toHaveLength(31);
     for (const [, init] of fetchMock.mock.calls) {
       expect(init.signal).toBeInstanceOf(AbortSignal);
     }

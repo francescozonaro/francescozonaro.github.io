@@ -134,6 +134,20 @@ async function getJson(path, diag) {
   }
 }
 
+// Pinnacle only lists a league while it has matches in its feed, and answers
+// 401 "No authorization token provided" for one it doesn't list (a Serie C
+// group in a quiet week). That is "no matches", not a failure. Returns the
+// listed league ids, or null when the list can't be used: then every failed
+// league counts as failed, so a real outage is never hidden.
+async function listedLeagueIds() {
+  try {
+    const list = await getJson("/sports/29/leagues?all=false", { cacheStatuses: [], failures: [] });
+    return Array.isArray(list) && list.length > 0 ? new Set(list.map((l) => l.id)) : null;
+  } catch {
+    return null;
+  }
+}
+
 // ["HIT", "HIT", "MISS"] -> "HIT=2,MISS=1"
 const summarize = (statuses) =>
   Object.entries(
@@ -147,15 +161,18 @@ const CORS = { "Access-Control-Allow-Origin": "*" };
 export default {
   async fetch() {
     const diag = { cacheStatuses: [], failures: [] };
-    const results = await Promise.allSettled(
-      LEAGUES.map(async ([id, name]) => {
-        const [matchups, markets] = await Promise.all([
-          getJson(`/leagues/${id}/matchups`, diag),
-          getJson(`/leagues/${id}/markets/straight`, diag),
-        ]);
-        return { name, matches: buildMatches(matchups, markets) };
-      }),
-    );
+    const [listed, results] = await Promise.all([
+      listedLeagueIds(),
+      Promise.allSettled(
+        LEAGUES.map(async ([id, name]) => {
+          const [matchups, markets] = await Promise.all([
+            getJson(`/leagues/${id}/matchups`, diag),
+            getJson(`/leagues/${id}/markets/straight`, diag),
+          ]);
+          return { name, matches: buildMatches(matchups, markets) };
+        }),
+      ),
+    ]);
 
     if (results.every((r) => r.status === "rejected")) {
       return new Response(JSON.stringify({ error: "Pinnacle unavailable" }), {
@@ -179,7 +196,11 @@ export default {
     // can tell "no matches" apart from "couldn't load".
     const failedLeagues = [
       ...new Set(
-        results.flatMap((r, i) => (r.status === "rejected" ? [LEAGUES[i][1]] : [])),
+        results.flatMap((r, i) =>
+          r.status === "rejected" && (!listed || listed.has(LEAGUES[i][0]))
+            ? [LEAGUES[i][1]]
+            : [],
+        ),
       ),
     ];
 
