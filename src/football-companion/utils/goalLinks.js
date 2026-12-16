@@ -18,11 +18,13 @@ export function collectGoals(matches, detailsMap) {
 
 // Groups goals into links from the scorer's country to the league's country.
 // `unplaced` counts goals whose country is unknown (not looked up yet, or not
-// in the countries table).
+// in the countries table). Goals of international competitions (the API's
+// league country is INT, INT-2...) belong to no country and are left out.
 export function buildLinks(goals, playerCountry, leagueCountry) {
   const links = new Map();
   let unplaced = 0;
   goals.forEach((goal) => {
+    if (leagueCountry[goal.leagueId]?.startsWith("INT")) return;
     const from = countryOf(playerCountry[goal.playerId]);
     const to = countryOf(leagueCountry[goal.leagueId]);
     if (!from || !to) {

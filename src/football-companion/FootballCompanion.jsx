@@ -4,7 +4,6 @@ import { SearchInput } from "../components/SearchInput";
 import { DateNavigator } from "../components/DateNavigator";
 import { usePageIcon } from "../hooks/usePageIcon";
 import { getAppIcon } from "../config/appIcons";
-import { FavoriteMatchesWidget } from "./components/FavoriteMatchesWidget";
 import { ShotQualityWidget } from "./components/ShotQualityWidget";
 import { ComebacksWidget } from "./components/ComebacksWidget";
 import { ShotMapWidget } from "./components/ShotMapWidget";
@@ -14,7 +13,7 @@ import { useMatchesForDate } from "./hooks/useMatchesForDate";
 import { useMatchDetails } from "./hooks/useMatchDetails";
 import { useHeldLoading } from "../hooks/useHeldLoading";
 import { getLocalDateString } from "../utils/date";
-import { isFavoriteMatch } from "./utils/favorites";
+import { isTrackedMatch } from "./utils/trackedLeagues";
 
 export default function FootballCompanion() {
   usePageIcon(getAppIcon("football-companion"));
@@ -29,17 +28,17 @@ export default function FootballCompanion() {
     loading: matchesLoading,
   } = useMatchesForDate(selectedDate);
 
-  const favoriteMatches = useMemo(
-    () => matches.filter(isFavoriteMatch),
+  const trackedMatches = useMemo(
+    () => matches.filter(isTrackedMatch),
     [matches],
   );
   const {
     detailsMap: matchDetailsMap,
     summaryMap,
     loading: detailsLoading,
-  } = useMatchDetails(favoriteMatches, selectedDate);
+  } = useMatchDetails(trackedMatches, selectedDate);
   const cardsLoading = useHeldLoading(matchesLoading || detailsLoading);
-  let filteredMatches = favoriteMatches;
+  let filteredMatches = trackedMatches;
 
   if (searchQuery.trim() !== "") {
     const q = searchQuery.trim().toLowerCase();
@@ -74,7 +73,6 @@ export default function FootballCompanion() {
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mt-4 items-start">
         <div className="space-y-3">
-          <FavoriteMatchesWidget matches={matches} loading={cardsLoading} />
           <ShotMapWidget
             matches={filteredMatches}
             summaryMap={summaryMap}

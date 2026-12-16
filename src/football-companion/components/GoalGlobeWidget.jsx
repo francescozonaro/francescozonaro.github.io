@@ -265,7 +265,7 @@ export function GoalGlobeWidget({ matches = [], detailsMap = {}, loading = false
   ]);
   const { links, unplaced } = useMemo(() => buildLinks(goals, codes, codes), [goals, codes]);
 
-  const placed = goals.length - unplaced;
+  const placed = links.reduce((n, link) => n + link.goals.length, 0);
   const km = totalKm(links);
   const countries = new Set(links.flatMap((l) => [l.from.code, l.to.code])).size;
 

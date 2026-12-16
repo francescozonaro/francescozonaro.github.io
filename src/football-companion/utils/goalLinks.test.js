@@ -36,6 +36,12 @@ describe("buildLinks", () => {
     expect(unplaced).toBe(1); // p_4 has no country yet
   });
 
+  it("leaves out goals of international competitions instead of calling them unplaced", () => {
+    const { links, unplaced } = buildLinks([goals[0]], { p_1: "BRA" }, { l_1: "INT-2" });
+    expect(links).toEqual([]);
+    expect(unplaced).toBe(0);
+  });
+
   it("counts a goal of an unknown country as unplaced", () => {
     const { links, unplaced } = buildLinks([goals[0]], { p_1: "ZZZ" }, { l_1: "ITA" });
     expect(links).toEqual([]);
