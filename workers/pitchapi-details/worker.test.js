@@ -28,7 +28,7 @@ describe("pitchapi-details worker", () => {
 
   it("rejects a malformed matchId without calling PitchAPI", async () => {
     const fetchMock = stubPitch({});
-    for (const bad of ["abc", "5840289", "m_1&x=1", "m_"]) {
+    for (const bad of ["abc", "5840289", "m_1&x=1", "m_", "t_abc"]) {
       expect((await call(`?matchId=${encodeURIComponent(bad)}`)).status).toBe(400);
     }
     expect(fetchMock).not.toHaveBeenCalled();
@@ -61,5 +61,14 @@ describe("pitchapi-details worker", () => {
   it("fails with PitchAPI's status when the events are missing", async () => {
     stubPitch({ shots: {} });
     expect((await call("?matchId=m_32GhsV")).status).toBe(404);
+  });
+
+  it("answers a player's or a league's country from their profile", async () => {
+    const fetchMock = stubPitch({ p_abc: { country_code: "BRA" }, l_abc: { country_code: "JPN" }, p_none: {} });
+    expect(await (await call("?matchId=p_abc")).json()).toEqual({ country: "BRA" });
+    expect(await (await call("?matchId=l_abc")).json()).toEqual({ country: "JPN" });
+    expect(await (await call("?matchId=p_none")).json()).toEqual({ country: null });
+    expect(fetchMock.mock.calls.map(([url]) => url)).toContain("https://api.pitchapi.dev/v1/players/p_abc");
+    expect(fetchMock.mock.calls.map(([url]) => url)).toContain("https://api.pitchapi.dev/v1/leagues/l_abc");
   });
 });

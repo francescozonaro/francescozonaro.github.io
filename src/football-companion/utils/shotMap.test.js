@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { describeShot, summarizeShots } from "./shotMap";
+import { describeShot, longestGoal, summarizeShots } from "./shotMap";
 
 describe("summarizeShots", () => {
   it("counts shots, on target (saved + goals), goals and xG", () => {
@@ -37,5 +37,18 @@ describe("describeShot", () => {
   it("copes with a missing player, xGOT, body and situation", () => {
     const d = describeShot({ ...shot, who: null, xgot: null, body: null, situation: null, result: "off" });
     expect(d).toMatchObject({ title: "Unknown player", xg: "xG 0.04", how: "", result: "28′ · Off target" });
+  });
+});
+
+describe("longestGoal", () => {
+  it("finds the goal furthest from the middle of the goal", () => {
+    const near = { result: "goal", x: 100, y: 34 };
+    const far = { result: "goal", x: 75, y: 34 };
+    const missed = { result: "off", x: 40, y: 34 };
+    expect(longestGoal([near, missed, far])).toEqual({ shot: far, metres: 30 });
+  });
+
+  it("is null without goals", () => {
+    expect(longestGoal([{ result: "saved", x: 90, y: 30 }])).toBeNull();
   });
 });

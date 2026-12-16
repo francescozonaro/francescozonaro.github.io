@@ -3,7 +3,7 @@ import { CollapsibleCard } from "../../components/CollapsibleCard";
 import { Skeleton } from "../../components/Skeleton";
 import { CountBadge } from "../../components/CountBadge";
 import { EmptyState } from "../../components/EmptyState";
-import { describeShot, summarizeShots } from "../utils/shotMap";
+import { describeShot, longestGoal, summarizeShots } from "../utils/shotMap";
 
 // Attacking half of the pitch seen from above, goal at the top. Shot x/y are
 // metres on a 105 x 68 pitch with the attacked goal at x=105 for both teams,
@@ -11,7 +11,7 @@ import { describeShot, summarizeShots } from "../utils/shotMap";
 // 18.32, penalty spot 11m, arcs radius 9.15m, halfway line at x=52.5.
 const VIEW = { x: -1, y: -2, w: 70, h: 56 };
 const Pitch = () => (
-  <g className="stroke-primary/20 fill-none" strokeWidth="0.15">
+  <g className="stroke-primary/20 fill-none" strokeWidth="0.1">
     <rect x="0" y="0" width="68" height="52.5" />
     <rect x="13.84" y="0" width="40.32" height="16.5" />
     <rect x="24.84" y="0" width="18.32" height="5.5" />
@@ -59,6 +59,7 @@ function Tooltip({ shot }) {
 export function ShotMapWidget({ matches = [], summaryMap = {}, loading = false }) {
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [hovered, setHovered] = useState(null);
+  const [view, setView] = useState("dots"); // "dots": every shot, "rays": goals as lines to the goal
 
   // Every shot of the day, each with its match; leagues without a shotmap add none.
   const { shots, matchCount } = useMemo(() => {
@@ -75,6 +76,7 @@ export function ShotMapWidget({ matches = [], summaryMap = {}, loading = false }
   }, [matches, summaryMap]);
 
   const stats = summarizeShots(shots);
+  const longest = longestGoal(shots);
   const summaryText = `${stats.total} shots · ${stats.onTarget} on target · ${stats.goals} goals · ${stats.xg.toFixed(1)} xG`;
 
   return (
@@ -104,8 +106,24 @@ export function ShotMapWidget({ matches = [], summaryMap = {}, loading = false }
               aria-label={summaryText}
             >
               <Pitch />
+              {/* Rays: each goal as a line from where it was shot to the middle of the goal. */}
+              {view === "rays" &&
+                shots
+                  .filter((s) => s.result === "goal")
+                  .map((s, i) => (
+                    <line
+                      key={`ray-${i}`}
+                      x1={s.y}
+                      y1={105 - s.x}
+                      x2="34"
+                      y2="0"
+                      strokeLinecap="round"
+                      strokeWidth={s === longest.shot ? 0.4 : 0.2}
+                      className={s === longest.shot ? "stroke-secondary" : "stroke-secondary/45"}
+                    />
+                  ))}
               {/* Goals last, so they stay on top of the misses. */}
-              {["off", "saved", "goal"].flatMap((result) =>
+              {(view === "rays" ? ["goal"] : ["off", "saved", "goal"]).flatMap((result) =>
                 shots
                   .filter((s) => s.result === result)
                   .map((s, i) => (
@@ -118,7 +136,7 @@ export function ShotMapWidget({ matches = [], summaryMap = {}, loading = false }
                         cx={s.y}
                         cy={105 - s.x}
                         r={radius(s.xg)}
-                        strokeWidth={result === "goal" ? 0.25 : 0.15}
+                        strokeWidth={result === "goal" ? 0.15 : 0.1}
                         className={dotClass[result]}
                       />
                       <circle
@@ -134,8 +152,22 @@ export function ShotMapWidget({ matches = [], summaryMap = {}, loading = false }
             {hovered && <Tooltip shot={hovered} />}
           </div>
           <div className="mt-1.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[10px] text-primary/50">
-            <span className="font-mono">{summaryText}</span>
+            <span className="font-mono">
+              {summaryText}
+              {view === "rays" && longest && ` · longest ${longest.shot.who ?? "goal"}, ${longest.metres.toFixed(0)} m`}
+            </span>
             <span className="flex items-center gap-3">
+              {["dots", "rays"].map((mode) => (
+                <button
+                  key={mode}
+                  type="button"
+                  onClick={() => setView(mode)}
+                  aria-pressed={view === mode}
+                  className={view === mode ? "text-primary" : "text-primary/40 hover:text-primary/70"}
+                >
+                  {mode}
+                </button>
+              ))}
               <span className="flex items-center gap-1">
                 <span className="inline-block h-2 w-2 rounded-full bg-secondary" />
                 goal

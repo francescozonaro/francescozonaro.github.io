@@ -12,6 +12,15 @@ export function summarizeShots(shots) {
   };
 }
 
+// The goal scored from furthest away, with its distance to the middle of the
+// goal in metres (pitch 105 x 68, the attacked goal at x=105), or null.
+export function longestGoal(shots) {
+  return shots
+    .filter((s) => s.result === "goal")
+    .map((shot) => ({ shot, metres: Math.hypot(105 - shot.x, 34 - shot.y) }))
+    .reduce((best, g) => (!best || g.metres > best.metres ? g : best), null);
+}
+
 const RESULT_LABELS = { goal: "Goal", saved: "Saved", off: "Off target" };
 
 // "RightFoot" -> "right foot", "FromCorner" -> "from corner"

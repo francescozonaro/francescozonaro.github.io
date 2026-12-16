@@ -124,6 +124,7 @@ export function extractGoalEvents(data, homeId) {
       const shot = takeGoalShot(event, goalShots);
       return {
         scorer: formatScorer(event),
+        scorerId: event.player?.id ?? null,
         teamId: event.team_id,
         time: sortableMinute(event.minute, event.minute_added),
         timeStr: event.minute_added
