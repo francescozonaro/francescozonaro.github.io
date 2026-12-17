@@ -2,7 +2,7 @@ import { useState, useRef, useEffect } from "react";
 import { fetchMatchDetails } from "../api/footballApi";
 import { extractGoalEvents, isDetailsComplete } from "../utils/goalEvents";
 import { extractMatchSummary } from "../utils/matchInsights";
-import { afterDetails, shouldFetchDetails } from "../utils/detailsPolicy";
+import { afterDetails, detailsKey, shouldFetchDetails } from "../utils/detailsPolicy";
 import {
   getCachedDetails,
   setCachedDetails,
@@ -15,6 +15,7 @@ export function useMatchDetails(matches, dateStr) {
   const [detailsMap, setDetailsMap] = useState({});
   const [summaryMap, setSummaryMap] = useState({});
   const doneRef = useRef(new Set());
+  const lastFetchRef = useRef(new Map()); // match id -> { at, key } of its last request
   const matchesBeingFetchedRef = useRef(new Set());
   const hydratedMatchesRef = useRef(new Set());
 
@@ -40,14 +41,21 @@ export function useMatchDetails(matches, dateStr) {
   useEffect(() => {
     matches.forEach((match) => {
       const totalGoals = match.home.score + match.away.score;
+      const key = detailsKey(match);
+      const now = Date.now();
       const wanted = shouldFetchDetails({
         started: hasStarted(match),
         beingFetched: matchesBeingFetchedRef.current.has(match.id),
         done: doneRef.current.has(match.id),
+        finished: match.finished,
+        last: lastFetchRef.current.get(match.id),
+        now,
+        key,
       });
       if (!wanted) return;
 
       matchesBeingFetchedRef.current.add(match.id);
+      lastFetchRef.current.set(match.id, { at: now, key });
 
       fetchMatchDetails(match.id)
         .then((data) => {
@@ -77,6 +85,8 @@ export function useMatchDetails(matches, dateStr) {
         })
         .catch((err) => {
           console.error(err);
+          // A failed request must not block the next try.
+          lastFetchRef.current.delete(match.id);
           // Count the match as answered so its card stops loading.
           setDetailsMap((prev) => ({
             ...prev,
