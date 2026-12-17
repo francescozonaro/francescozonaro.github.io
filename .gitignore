@@ -31,3 +31,4 @@ CLAUDE.md
 
 # Worker secrets for local runs
 .dev.vars
+.env
