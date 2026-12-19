@@ -33,6 +33,8 @@ function getShotTelemetry(shot, { isOwnGoal, isPenalty }) {
       distance: null,
       x: null,
       y: null,
+      crossY: null,
+      crossZ: null,
       xg: null,
       xgot: null,
       delta: null,
@@ -56,6 +58,9 @@ function getShotTelemetry(shot, { isOwnGoal, isPenalty }) {
     distance,
     x,
     y,
+    // Where the shot crossed the goal line (y along it, z up), in metres.
+    crossY: typeof shot.goal_crossed_y === "number" ? shot.goal_crossed_y : null,
+    crossZ: typeof shot.goal_crossed_z === "number" ? shot.goal_crossed_z : null,
     xg,
     xgot,
     delta,

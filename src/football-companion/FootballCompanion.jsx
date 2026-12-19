@@ -9,6 +9,7 @@ import { ComebacksWidget } from "./components/ComebacksWidget";
 import { ShotMapWidget } from "./components/ShotMapWidget";
 import { GoalGlobeWidget } from "./components/GoalGlobeWidget";
 import { GoalClockWidget } from "./components/GoalClockWidget";
+import { Experiments, Goalmouth } from "./experiments/Experiments";
 import { useMatchesForDate } from "./hooks/useMatchesForDate";
 import { useMatchDetails } from "./hooks/useMatchDetails";
 import { useHeldLoading } from "../hooks/useHeldLoading";
@@ -78,6 +79,11 @@ export default function FootballCompanion() {
             summaryMap={summaryMap}
             loading={cardsLoading}
           />
+          <Goalmouth
+            matches={filteredMatches}
+            detailsMap={matchDetailsMap}
+            loading={cardsLoading}
+          />
           <GoalGlobeWidget
             matches={filteredMatches}
             detailsMap={matchDetailsMap}
@@ -104,6 +110,13 @@ export default function FootballCompanion() {
           />
         </div>
       </div>
+
+      <Experiments
+        matches={filteredMatches}
+        detailsMap={matchDetailsMap}
+        summaryMap={summaryMap}
+        loading={cardsLoading}
+      />
     </div>
   );
 }

@@ -4,7 +4,7 @@ const CACHE_KEY_PREFIX = "football-companion:details:";
 const MAX_CACHE_AGE_DAYS = 14;
 // Goals are cached with their flags (isGreatFinish...) already computed, so
 // bump this whenever extraction changes to make old entries refetch.
-const CACHE_VERSION = 5;
+const CACHE_VERSION = 6;
 
 let pruned = false;
 
