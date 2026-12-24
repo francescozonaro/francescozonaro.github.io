@@ -1,42 +1,145 @@
+/* Calm, like a good menu: one serif for almost everything, moss green on warm
+   white, hairlines instead of boxes. */
 .restaurantMap {
-  font-family: "Bricolage Grotesque", sans-serif;
+  --serif: "Newsreader", Georgia, serif;
+  font-family: "Instrument Sans", sans-serif;
 
-  /* the accent here is the text colour: dark green on light, white on dark */
+  /* the accent here is the text colour: moss green on light, white on dark */
   --color-secondary: var(--color-primary);
   --color-secondary-dark: var(--color-primary);
 
-  --to-try: #f0533f;
-  --tried: #12946a;
-  --delete: #b3261e;
-  --map-land: #eef2ea;
-  --map-park: #d5e7cf;
-  --map-water: #b4dbe8;
-  --map-road: #ffffff;
-  --map-building: #e3e9df;
-  --map-label: #55706c;
+  --to-try: #861a22;
+  --tried: #3d6e4b;
+  --delete: #861a22;
+  --soft: #e4e8d8;
+  --map-land: #dedbcd;
+  --map-park: #cdd1b9;
+  --map-water: #b3c5c3;
+  --map-road: #f5f4ec;
+  --map-building: #d2cebe;
+  --map-label: #535c4b;
 }
 
 /* The light theme has its own look: overriding the site's colour variables here
    restyles every shared component inside the page. The dark one is the site's. */
 html:not(.dark-theme) .restaurantMap {
-  --color-background: 251 252 250;
+  --color-background: 249 249 243;
   --color-background-light: 255 255 255;
-  --color-background-dark: 237 242 238;
-  --color-background-darker: 225 233 227;
-  --color-border: 225 233 227;
-  --color-primary: 24 44 43;
+  --color-background-dark: 235 237 223;
+  --color-background-darker: 224 227 209;
+  --color-border: 201 203 187;
+  --color-primary: 40 54 42;
 }
 
 .dark-theme .restaurantMap {
-  --to-try: #ff7d69;
-  --tried: #52e0a4;
-  --delete: #ff9d94;
+  --color-border: 72 72 72;
+  --to-try: #d14a50;
+  --tried: #7fcf9b;
+  --delete: #e2787a;
+  --soft: #333632;
   --map-land: #282828;
   --map-park: #2a312c;
   --map-water: #161a1d;
   --map-road: #414141;
   --map-building: #303030;
   --map-label: #a9a9a9;
+}
+
+.restaurantMap .serif {
+  font-family: var(--serif);
+  font-weight: 400;
+  letter-spacing: -0.01em;
+}
+
+/* the main action of a form: solid, where .softButton is pale */
+.restaurantMap .inkButton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 4px;
+  background: rgb(var(--color-primary));
+  color: rgb(var(--color-background));
+  font: 400 16px/1 var(--serif);
+  white-space: nowrap;
+  transition: opacity 0.2s;
+}
+
+.restaurantMap .inkButton:hover:enabled {
+  opacity: 0.85;
+}
+
+/* no outline, just a pale block behind the words */
+.restaurantMap .softButton {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: 4px;
+  background: var(--soft);
+  font: 400 16px/1 var(--serif);
+  white-space: nowrap;
+  transition: background-color 0.2s;
+}
+
+/* keeps the tap area 44px tall */
+.restaurantMap .softButton::after {
+  content: "";
+  position: absolute;
+  inset: -4px 0;
+}
+
+.restaurantMap .softButton:hover:enabled {
+  background: color-mix(in srgb, var(--soft) 90%, rgb(var(--color-primary)));
+}
+
+.restaurantMap li .softButton {
+  min-height: 32px;
+  padding: 0 12px;
+  font-size: 15px;
+}
+
+.restaurantMap :is(.inkButton, .softButton):disabled {
+  opacity: 0.6;
+}
+
+/* large screens have no swipe, so the dot swells while it changes colour */
+.restaurantMap .statusDot {
+  transition: background-color 0.3s;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .restaurantMap .swelling {
+    animation: swell 0.3s ease-in-out;
+  }
+}
+
+@keyframes swell {
+  50% {
+    transform: scale(1.75);
+  }
+}
+
+.restaurantMap .inputField {
+  border: 0;
+  border-bottom: 1px solid rgb(var(--color-primary));
+  border-radius: 0;
+  background: none;
+}
+
+.restaurantMap .inputField:focus {
+  box-shadow: 0 1px 0 rgb(var(--color-primary));
+}
+
+/* the shared theme toggle, squared to match */
+.restaurantMap [role="radiogroup"],
+.restaurantMap [role="radiogroup"] * {
+  border-radius: 0;
+  box-shadow: none;
 }
 
 /* 40px touch target around a smaller drawn marker */
@@ -55,7 +158,6 @@ html:not(.dark-theme) .restaurantMap {
   border: 2px solid rgb(var(--color-background-light));
   border-radius: 50%;
   background: var(--to-try);
-  box-shadow: 0 2px 8px rgb(0 0 0 / 0.3);
 }
 
 .placeMarker-tried {
@@ -65,7 +167,7 @@ html:not(.dark-theme) .restaurantMap {
 .placeMarker-draft {
   width: 24px;
   height: 24px;
-  background: #f5b83d;
+  background: rgb(var(--color-primary));
 }
 
 .placeMarker-home {
@@ -76,7 +178,6 @@ html:not(.dark-theme) .restaurantMap {
   border-radius: 50%;
   background: rgb(var(--color-primary));
   color: rgb(var(--color-background));
-  box-shadow: 0 3px 10px rgb(0 0 0 / 0.3);
 }
 
 .placeMarker-home svg {
@@ -88,12 +189,9 @@ html:not(.dark-theme) .restaurantMap {
   position: absolute;
   bottom: calc(100% - 4px);
   padding: 6px 12px;
-  border-radius: 999px;
   background: rgb(var(--color-primary));
   color: rgb(var(--color-background));
-  box-shadow: 0 4px 14px rgb(0 0 0 / 0.25);
-  font-size: 13px;
-  font-weight: 600;
+  font: 400 16px/1.2 var(--serif);
   white-space: nowrap;
 }
 

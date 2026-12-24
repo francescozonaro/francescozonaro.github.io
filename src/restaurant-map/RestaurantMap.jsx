@@ -7,6 +7,7 @@ import { getAppIcon } from "../config/appIcons";
 import { deletePlace, fetchPlaces, savePlace } from "./api/placesApi";
 import { AddSheet } from "./components/AddSheet";
 import { DeleteDialog } from "./components/DeleteDialog";
+import { SETTLE_MS } from "./components/morph";
 import { PlaceList } from "./components/PlaceList";
 import { PlacesMap } from "./components/PlacesMap";
 import "./font.css";
@@ -51,15 +52,15 @@ export default function RestaurantMap() {
 
   return (
     <div className="restaurantMap min-h-dvh bg-background text-primary">
-      <div className="mx-auto w-[90%] max-w-4xl pb-8 pt-4">
-        <header className="mb-5">
+      <div className="mx-auto w-[90%] max-w-6xl pb-16 pt-5">
+        <header className="mb-6">
           <div className="flex items-center justify-between">
             <Link to="/" className="py-2 text-sm text-primary/60 hover:text-primary">
               Francesco Zonaro
             </Link>
             <ThemeToggle className="-mr-1" />
           </div>
-          <h1 className="mt-2 text-4xl font-bold tracking-tight">Taste Map</h1>
+          <h1 className="sr-only">Taste Map</h1>
         </header>
 
         {passcode ? (
@@ -141,7 +142,7 @@ function SavedMap({ passcode, onRejected }) {
   const triedCount = restaurants.filter((p) => p.tried).length;
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-6">
       {adding ? (
         <AddSheet
           draft={draft}
@@ -153,7 +154,7 @@ function SavedMap({ passcode, onRejected }) {
         />
       ) : (
         <div className="flex items-center justify-between gap-3">
-          <p className="flex items-center gap-4 text-base">
+          <p className="serif flex items-center gap-4 text-lg sm:text-xl">
             {places ? (
               <>
                 <Count color="var(--to-try)">{restaurants.length - triedCount} to taste</Count>
@@ -166,7 +167,7 @@ function SavedMap({ passcode, onRejected }) {
           <button
             disabled={!places}
             onClick={() => setAdding(true)}
-            className="flex min-h-11 flex-shrink-0 items-center gap-1.5 rounded-full bg-primary px-5 text-sm font-semibold text-background disabled:opacity-60"
+            className="softButton flex-shrink-0"
           >
             <HiPlus className="h-4 w-4" /> Add place
           </button>
@@ -191,7 +192,11 @@ function SavedMap({ passcode, onRejected }) {
         busy={busy}
         onToggle={(place) =>
           change(
-            savePlace(passcode, { ...place, tried: !place.tried }),
+            // the row moves to its new spot only once its dot has settled
+            Promise.all([
+              savePlace(passcode, { ...place, tried: !place.tried }),
+              new Promise((resolve) => setTimeout(resolve, SETTLE_MS)),
+            ]).then(([list]) => list),
             "Could not save. Try again.",
           )
         }
@@ -214,7 +219,7 @@ function SavedMap({ passcode, onRejected }) {
 function Count({ color, children }) {
   return (
     <span className="flex items-center gap-1.5 whitespace-nowrap">
-      <span className="h-2.5 w-2.5 rounded-full" style={{ background: color }} />
+      <span className="h-2 w-2 rounded-full" style={{ background: color }} />
       {children}
     </span>
   );
@@ -224,13 +229,13 @@ function PasscodeForm({ rejected, onSubmit }) {
   const [value, setValue] = useState("");
   return (
     <form
-      className="mt-12 flex w-full max-w-sm flex-col gap-3"
+      className="mt-14"
       onSubmit={(e) => {
         e.preventDefault();
         onSubmit(value);
       }}
     >
-      <label htmlFor="passcode" className="text-base">
+      <label htmlFor="passcode" className="serif block text-2xl">
         Enter your map's passkey
       </label>
       <input
@@ -246,14 +251,14 @@ function PasscodeForm({ rejected, onSubmit }) {
         required
         value={value}
         onChange={(e) => setValue(e.target.value)}
-        className="inputField !rounded-2xl px-4 py-3 text-base [-webkit-text-security:disc]"
+        className="inputField mt-3 block w-full max-w-sm py-3 text-base [-webkit-text-security:disc]"
       />
       {rejected && (
-        <p role="alert" className="text-sm text-[color:var(--delete)]">
+        <p role="alert" className="mt-3 text-sm text-[color:var(--delete)]">
           Wrong passkey.
         </p>
       )}
-      <button className="min-h-12 rounded-full bg-primary text-base font-semibold text-background">
+      <button className="inkButton mt-6">
         Open the map
       </button>
     </form>

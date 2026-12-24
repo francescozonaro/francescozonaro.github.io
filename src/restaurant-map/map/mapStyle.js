@@ -1,7 +1,7 @@
 // Our own minimal map: land, water, parks, main roads and town names, nothing
 // else. `color(name)` gives the --map-<name> colour of the current theme.
 // Data: OpenFreeMap (free, no key), in the OpenMapTiles format.
-const FONT = ["Bricolage Grotesque Medium", "Bricolage Grotesque"];
+const FONT = ["Newsreader Medium", "Newsreader"];
 
 const byZoom = (...stops) => ["interpolate", ["exponential", 1.4], ["zoom"], ...stops];
 const classIs = (...classes) => ["in", ["get", "class"], ["literal", classes]];

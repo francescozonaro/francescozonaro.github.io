@@ -14,21 +14,21 @@ export function DeleteDialog({ name, onConfirm, onClose }) {
       aria-labelledby="delete-title"
       onClose={onClose}
       onClick={(e) => e.target === ref.current && ref.current.close()}
-      className="m-auto w-[calc(100%-2.5rem)] max-w-sm rounded-3xl bg-background-dark text-primary shadow-xl backdrop:bg-black/50"
+      className="m-auto w-[calc(100%-2.5rem)] max-w-sm rounded-md bg-background text-primary backdrop:bg-black/50"
     >
       {/* method="dialog": both buttons close the dialog, nothing is sent */}
       <form method="dialog" className="p-6">
-        <h2 id="delete-title" className="break-words text-xl font-bold tracking-tight">
+        <h2 id="delete-title" className="break-words serif text-2xl leading-tight">
           Delete {name}?
         </h2>
-        <p className="mt-1 text-sm text-primary/60">It disappears for everyone using this map.</p>
+        <p className="mt-2 text-sm text-primary/60">It disappears for everyone using this map.</p>
         <div className="mt-6 flex gap-2">
-          <button className="min-h-11 flex-1 rounded-full bg-background-darker text-sm font-semibold">
+          <button className="softButton !min-h-11 flex-1">
             Cancel
           </button>
           <button
             onClick={onConfirm}
-            className="min-h-11 flex-1 rounded-full bg-[color:var(--delete)] text-sm font-semibold text-background"
+            className="inkButton flex-1 !bg-[color:var(--delete)] !text-background"
           >
             Delete
           </button>

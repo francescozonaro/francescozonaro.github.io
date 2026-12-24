@@ -11,7 +11,11 @@ it("keeps street, number and town", () => {
   );
 });
 
-it("falls back to the full address", () => {
-  expect(shortAddress({ address: { town: "Crema" }, display_name })).toBe(display_name);
+it("keeps only the town without a street", () => {
+  expect(shortAddress({ address: { town: "Crema" }, display_name })).toBe("Crema");
+});
+
+it("falls back to the full address without a town", () => {
+  expect(shortAddress({ address: { road: "Via Roma" }, display_name })).toBe(display_name);
   expect(shortAddress({ display_name })).toBe(display_name);
 });

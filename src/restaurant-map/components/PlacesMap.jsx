@@ -65,7 +65,9 @@ function addRays(map, getRays, getColor) {
 function showAll(map, places, animate) {
   const bounds = new LngLatBounds();
   for (const p of places) bounds.extend([p.lng, p.lat]);
-  map.fitBounds(bounds, { padding: 60, maxZoom: 14, animate });
+  // more on the right, so the reset button never covers a place
+  const padding = { top: 60, bottom: 60, left: 60, right: 90 };
+  map.fitBounds(bounds, { padding, maxZoom: 14, animate });
 }
 
 function markerElement(kind, tag = "button") {
@@ -202,14 +204,14 @@ export function PlacesMap({ places, draft, onBoundsChange }) {
 
   // `isolate` keeps the map's own z-indexes inside it.
   return (
-    <div className="relative isolate h-[48dvh] overflow-hidden rounded-3xl">
+    <div className="relative isolate h-[50dvh] overflow-hidden">
       <div ref={containerRef} className="h-full" />
       {places.length > 0 && (
         <button
           onClick={() => showAll(mapRef.current, places, true)}
           aria-label="Reset the map view"
           title="Reset view"
-          className="absolute right-3 top-3 z-10 grid h-11 w-11 place-items-center rounded-full bg-background text-primary shadow-lg transition-colors hover:bg-background-darker"
+          className="absolute right-4 top-4 z-10 grid h-11 w-11 place-items-center rounded bg-background text-primary"
         >
           <HiArrowsPointingOut className="h-5 w-5" />
         </button>
