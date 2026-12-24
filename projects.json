@@ -24,6 +24,17 @@
               "url": "/#/football-companion"
             }
           ]
+        },
+        {
+          "year": "-",
+          "title": "Taste Map",
+          "description": "Shared map of the restaurants friends have tasted or still want to taste.",
+          "links": [
+            {
+              "type": "link",
+              "url": "/#/taste-map"
+            }
+          ]
         }
       ]
     },
