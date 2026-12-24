@@ -1,0 +1,118 @@
+.restaurantMap {
+  font-family: "Bricolage Grotesque", sans-serif;
+
+  /* the accent here is the text colour: dark green on light, white on dark */
+  --color-secondary: var(--color-primary);
+  --color-secondary-dark: var(--color-primary);
+
+  --to-try: #f0533f;
+  --tried: #12946a;
+  --delete: #b3261e;
+  --map-land: #eef2ea;
+  --map-park: #d5e7cf;
+  --map-water: #b4dbe8;
+  --map-road: #ffffff;
+  --map-building: #e3e9df;
+  --map-label: #55706c;
+}
+
+/* The light theme has its own look: overriding the site's colour variables here
+   restyles every shared component inside the page. The dark one is the site's. */
+html:not(.dark-theme) .restaurantMap {
+  --color-background: 251 252 250;
+  --color-background-light: 255 255 255;
+  --color-background-dark: 237 242 238;
+  --color-background-darker: 225 233 227;
+  --color-border: 225 233 227;
+  --color-primary: 24 44 43;
+}
+
+.dark-theme .restaurantMap {
+  --to-try: #ff7d69;
+  --tried: #52e0a4;
+  --delete: #ff9d94;
+  --map-land: #282828;
+  --map-park: #2a312c;
+  --map-water: #161a1d;
+  --map-road: #414141;
+  --map-building: #303030;
+  --map-label: #a9a9a9;
+}
+
+/* 40px touch target around a smaller drawn marker */
+.placeMarker {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+}
+
+.placeMarker-toTry,
+.placeMarker-tried,
+.placeMarker-draft {
+  width: 10px;
+  height: 10px;
+  border: 2px solid rgb(var(--color-background-light));
+  border-radius: 50%;
+  background: var(--to-try);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.3);
+}
+
+.placeMarker-tried {
+  background: var(--tried);
+}
+
+.placeMarker-draft {
+  width: 24px;
+  height: 24px;
+  background: #f5b83d;
+}
+
+.placeMarker-home {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: rgb(var(--color-primary));
+  color: rgb(var(--color-background));
+  box-shadow: 0 3px 10px rgb(0 0 0 / 0.3);
+}
+
+.placeMarker-home svg {
+  width: 13px;
+  height: 13px;
+}
+
+.placeMarker-label {
+  position: absolute;
+  bottom: calc(100% - 4px);
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgb(var(--color-primary));
+  color: rgb(var(--color-background));
+  box-shadow: 0 4px 14px rgb(0 0 0 / 0.25);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* the map credits, which OpenStreetMap requires */
+.restaurantMap .maplibregl-map {
+  background: var(--map-land);
+  font-family: inherit;
+}
+
+.restaurantMap .maplibregl-ctrl-attrib {
+  background: rgb(var(--color-background) / 0.85);
+  color: rgb(var(--color-primary));
+  font-size: 10px;
+}
+
+.restaurantMap .maplibregl-ctrl-attrib a {
+  color: inherit;
+}
+
+.dark-theme .maplibregl-ctrl-attrib-button {
+  filter: invert(1);
+}

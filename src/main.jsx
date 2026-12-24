@@ -27,6 +27,13 @@ const router = createHashRouter([
     element: <BettingNotebook />,
   },
   {
+    path: "/taste-map",
+    // loaded on demand: the map library is large and only this page uses it
+    lazy: async () => ({
+      Component: (await import("./restaurant-map/RestaurantMap")).default,
+    }),
+  },
+  {
     path: "/status",
     element: <Status />,
   },

@@ -1,0 +1,13 @@
+{
+  "name": "restaurant-map",
+  "main": "worker.js",
+  "compatibility_date": "2026-11-29",
+  "durable_objects": {
+    "bindings": [{ "name": "PLACES", "class_name": "Places" }]
+  },
+  // per visitor (IP address), so passkeys cannot be guessed by trying many
+  "ratelimits": [
+    { "name": "LIMITER", "namespace_id": "1001", "simple": { "limit": 30, "period": 60 } }
+  ],
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Places"] }]
+}

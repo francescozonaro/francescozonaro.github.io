@@ -1,0 +1,3 @@
+/* On its own: Firefox applies nothing from a stylesheet until its imports have
+   loaded, and the map reads its colours from restaurantMap.css as it starts. */
+@import url("https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&display=swap");

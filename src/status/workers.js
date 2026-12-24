@@ -3,6 +3,7 @@ import {
   SERVERLESS_DETAILS_WORKER_URL,
 } from "../football-companion/api/footballApi";
 import { PINNACLE_WORKER_URL } from "../betting-notebook/api/pinnacleApi";
+import { RESTAURANT_MAP_WORKER_URL } from "../restaurant-map/api/placesApi";
 import { getLocalDateString } from "../utils/date";
 
 // Every Cloudflare Worker the site depends on. Add each new worker here so
@@ -24,5 +25,10 @@ export const WORKERS = [
     name: "pinnacle-odds",
     usedBy: "Betting Notebook",
     ping: () => PINNACLE_WORKER_URL,
+  },
+  {
+    name: "restaurant-map",
+    usedBy: "Taste Map",
+    ping: () => `${RESTAURANT_MAP_WORKER_URL}/?ping`,
   },
 ];

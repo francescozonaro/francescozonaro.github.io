@@ -12,6 +12,7 @@ const APP_ICONS = {
     icon: "/img/football-companion/apple-touch-icon.png",
     appleIcon: "/img/football-companion/apple-touch-icon.png",
   },
+  "restaurant-map": { title: "Taste Map" },
   status: {
     title: "Status",
     icon: "/img/football-companion/apple-touch-icon.png",
