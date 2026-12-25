@@ -13,40 +13,23 @@ import { PlacesMap } from "./components/PlacesMap";
 import "./font.css";
 import "./restaurantMap.css";
 
-const PASSCODE_KEY = "restaurant-map-passcode";
-
-function readPasscode() {
-  try {
-    return localStorage.getItem(PASSCODE_KEY) ?? "";
-  } catch {
-    return "";
-  }
-}
-
-function storePasscode(passcode) {
-  try {
-    localStorage.setItem(PASSCODE_KEY, passcode);
-  } catch {
-    // storage unavailable (private mode): asked again next visit
-  }
+// The passkey is never stored. Earlier versions did: wipe what they left behind.
+try {
+  localStorage.removeItem("restaurant-map-passcode");
+} catch {
+  // storage unavailable: nothing was stored
 }
 
 export default function RestaurantMap() {
   usePageIcon(getAppIcon("restaurant-map"));
 
-  const [passcode, setPasscode] = useState(readPasscode);
+  const [passcode, setPasscode] = useState("");
   const [rejected, setRejected] = useState(false);
 
   const changePasscode = useCallback((value, wasRejected = false) => {
     setPasscode(value);
     setRejected(wasRejected);
   }, []);
-  // Kept across reloads, forgotten on leaving for another page of the site, so
-  // coming back asks which map to open.
-  useEffect(() => {
-    storePasscode(passcode);
-    return () => storePasscode("");
-  }, [passcode]);
 
   const handleRejected = useCallback(() => changePasscode("", true), [changePasscode]);
 
